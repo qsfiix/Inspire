@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { CefrLevel, LanguageLevel, RouteBackground } from "../types";
 import { getOnboardingCopy } from "./onboardingCopy";
+import { track } from "../lib/analytics";
 import SignpostScene from "../components/SignpostScene";
 
 // Localized custom copy definitions for Login phase
@@ -510,6 +511,8 @@ function OnboardingChoice({
 export function OnboardingView({ t, currentLanguage = "en", isDark, submitOnboarding, initialProfile }: any) {
   const c = getOnboardingCopy(currentLanguage);
   const [step, setStep] = useState(0);
+  // funnel statistics: the questions were opened (no answers are sent)
+  useEffect(() => { track("onboarding_start", { lang: String(currentLanguage) }); }, []);
 
   // Existing answers (unchanged data model).
   const [onboardInterests, setOnboardInterests] = useState<string[]>(initialProfile?.interests ?? []);
@@ -605,7 +608,10 @@ export function OnboardingView({ t, currentLanguage = "en", isDark, submitOnboar
     };
   };
 
-  const finish = () => submitOnboarding(onboardInterests, onboardGoals, onboardStage, buildRoute());
+  const finish = () => {
+    track("onboarding_done", { lang: String(currentLanguage) });
+    return submitOnboarding(onboardInterests, onboardGoals, onboardStage, buildRoute());
+  };
 
   const handleNext = () => {
     if (step < lastStep) setStep(step + 1);

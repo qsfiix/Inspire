@@ -26,6 +26,7 @@ import GoalButton from "../components/GoalButton";
 import PathMapLink from "../components/PathMapLink";
 import ProfessionSalary from "../components/ProfessionSalary";
 import ProfessionDetailsBlock from "../components/ProfessionDetailsBlock";
+import { track } from "../lib/analytics";
 import { institutionSubgroupsForNode, nodeForProfessionType, professionTypesForNode } from "../lib/pathMap";
 import { nodeLabel } from "../lib/pathwayInfo";
 
@@ -382,6 +383,8 @@ export function ProfessionsExplorer({ isDark, currentLanguage, t, onGoalSet, ini
   const [searchText, setSearchText] = useState("");
   const [catFilter, setCatFilter] = useState("all");
   const [selectedProf, setSelectedProf] = useState<Profession | null>(null);
+  // funnel statistics: a profession card was opened (which one is not sent)
+  useEffect(() => { if (selectedProf) track("profession_opened", { lang: String(currentLanguage) }); }, [selectedProf?.id]);
   const [institutionLinks, setInstitutionLinks] = useState<ProfessionInstitutionLink[]>([]);
 
   // Curated profession -> institution pathways (see profession_institutions).

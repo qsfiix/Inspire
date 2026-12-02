@@ -4,6 +4,7 @@ import type { Institution, LanguageCode, Profession, RouteBackground } from "../
 import { DataRepository } from "../data/Repository";
 import { ROUTE_CHANGED_EVENT } from "../engine/useEducationEngine";
 import { levelOfProfessionType, levelOfSubgroup } from "./GoalPicker";
+import { track } from "../lib/analytics";
 
 /**
  * "Make this my goal": the one step that joins browsing to planning. Wherever a
@@ -87,6 +88,7 @@ export default function GoalButton({ item, language, isDark, onDone, className =
       onClick={async () => {
         try {
           await setGoal(item);
+          track("goal_added", { kind: item.kind, lang: String(language) });
           setJustSet(true);
           onDone?.();
         } catch {

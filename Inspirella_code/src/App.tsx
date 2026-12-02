@@ -36,6 +36,7 @@ import AlpenHome from "./features/home/AlpenHome";
 import AlpenBackdrop from "./components/AlpenBackdrop";
 import { type ThemeName, readStoredTheme, storeTheme, applyThemeToDocument } from "./lib/theme";
 import { AboutView, ContactView, PrivacyView, ImpressumView } from "./features/marketing";
+import { track } from "./lib/analytics";
 
 const SwissPathMap = lazy(() => import("./components/SwissPathMap"));
 // The signed-in screens are only needed after the visitor leaves the home page, so they load on demand.
@@ -599,6 +600,7 @@ export default function App() {
                 );
                 if (answered) await DataRepository.saveRouteBackground(route);
               }
+              track("route_saved", { lang: String(currentLanguage) });
               setActiveTab(takePendingTab("dashboard"));
             }} /></Suspense>
           )}

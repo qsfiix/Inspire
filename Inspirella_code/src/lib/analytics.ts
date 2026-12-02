@@ -25,3 +25,33 @@ export function loadAnalytics(): void {
   if (id) script.setAttribute("data-website-id", id);
   document.head.appendChild(script);
 }
+
+/** The seven funnel events of the marketing plan. Activation = onboarding_done + route_saved or goal_added. */
+export type AnalyticsEvent =
+  | "onboarding_start"
+  | "onboarding_done"
+  | "route_saved"
+  | "goal_added"
+  | "profession_opened"
+  | "share_clicked"
+  | "feedback_sent";
+
+/**
+ * Counts one event in the cookieless statistics (Umami or Plausible), if loaded.
+ * Only the fact of the event plus a coarse label (language, kind). Never names, ages,
+ * onboarding answers, goal contents, free text or anything that identifies a person.
+ * Without a configured script this does nothing; it never throws into the app.
+ */
+export function track(name: AnalyticsEvent, data?: Record<string, string>): void {
+  if (typeof window === "undefined") return;
+  try {
+    const w = window as unknown as {
+      umami?: { track: (n: string, d?: Record<string, string>) => void };
+      plausible?: (n: string, o?: { props: Record<string, string> }) => void;
+    };
+    if (w.umami && typeof w.umami.track === "function") w.umami.track(name, data);
+    else if (typeof w.plausible === "function") w.plausible(name, data ? { props: data } : undefined);
+  } catch {
+    // statistics must never break the app
+  }
+}
