@@ -3334,6 +3334,10 @@ async function main() {
     "/beruf/techniker-in-hf-grossanlagenbetrieb/": "/beruf/technikerin-hf-grossanlagenbetrieb/",
     "/beruf/physician-university/": "/beruf/arzt-aerztin/",
     "/beruf/bkc-meisterin-diplom/": "/beruf/betriebsleiterin-baeckerei-konditorei-confiserie-dip/",
+    "/beruf/cutterin/": "/beruf/video-editor/",
+    "/beruf/museumspaedagogin/": "/beruf/kulturvermittler-in-im-museum/",
+    "/beruf/zugbegleiterin/": "/beruf/kundenbegleiter-in-sbb/",
+    "/beruf/fitness-instructor-fa/": "/beruf/spezialist-in-bewegungs-und-gesundheitsfoerderung-bp/",
     // schools that were listed twice (2026-10-24): the removed address forwards to the kept school
     "/institution/fms-kantonale-fachmittelschule-lerbermatt/": "/institution/gymnasium-lerbermatt/",
     "/institution/fms-fms-der-kantonsschule-sursee/": "/institution/kantonsschule-sursee/",
