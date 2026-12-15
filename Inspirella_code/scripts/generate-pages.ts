@@ -109,14 +109,36 @@ function safeUrl(value: unknown): string | undefined {
   }
 }
 
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const isTimeout = (error: any) => /statement timeout|canceling statement|57014/i.test(String(error?.message || error?.code || error));
+
+/**
+ * Reads a table page by page. The anon role has a 3 s statement timeout, and a profession row is
+ * about 4 KB, so 1000 rows took ~2.4 s to serialise and the whole build fell back to no pages on
+ * any busy moment (Dec 2026: ~9600 pages and the sitemap lost). Pages are 250 rows; on a timeout
+ * the page is halved (down to 25) and retried with a growing wait before giving up.
+ */
 async function fetchAll(build: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: any }>): Promise<Row[]> {
   const out: Row[] = [];
-  const page = 1000;
-  for (let from = 0; ; from += page) {
+  let page = 250;
+  let from = 0;
+  let attempt = 0;
+  for (;;) {
     const { data, error } = await build(from, from + page - 1);
-    if (error) throw new Error(error.message || String(error));
+    if (error) {
+      if (isTimeout(error) && attempt < 6) {
+        attempt++;
+        page = Math.max(25, Math.floor(page / 2));
+        console.warn(`[pages] statement timeout at row ${from}; retrying with ${page} rows (attempt ${attempt})`);
+        await sleep(1000 * attempt);
+        continue;
+      }
+      throw new Error(error.message || String(error));
+    }
+    attempt = 0;
     out.push(...(data ?? []));
     if (!data || data.length < page) break;
+    from += page;
   }
   return out;
 }
