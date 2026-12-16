@@ -618,24 +618,29 @@ const fetchCodeLookup = async (table: string): Promise<Map<string, string>> => {
   return codes;
 };
 
-// Smaller pages keep each request well under the anonymous role's 3 s statement timeout (wide rows such as
-// professions take ~0.5 s per 1000 rows when idle, more when several tables load at once); a timed-out page is
-// retried once before giving up.
-const PAGE_SIZE = 400;
+// Pages stay well under the anonymous role's 3 s statement timeout: profession rows carry texts in five
+// languages (~4 KB each), and several tables load at once. A timed-out page is retried smaller (halved down
+// to 50 rows) with a growing wait before giving up (Dec 2026: visitors hit about one timeout an hour at 400).
+const PAGE_SIZE = 200;
 const fetchAllRows =async (queryFactory: () => PromiseLike<{ data: any[] | null; error: any }>) => {
   const rows: any[] = [];
-  for (let offset = 0; ; offset += PAGE_SIZE) {
-    let { data, error } = await (queryFactory() as any).range(offset, offset + PAGE_SIZE - 1);
-    // a busy database answers with a statement timeout now and then: wait a little longer each time
-    for (const wait of [700, 2000]) {
-      if (!error) break;
-      await new Promise(r => setTimeout(r, wait));
-      ({ data, error } = await (queryFactory() as any).range(offset, offset + PAGE_SIZE - 1));
+  let size = PAGE_SIZE;
+  let offset = 0;
+  let attempt = 0;
+  for (;;) {
+    const { data, error } = await (queryFactory() as any).range(offset, offset + size - 1);
+    if (error) {
+      if (attempt >= 4) return { data: rows, error };
+      attempt++;
+      size = Math.max(50, Math.floor(size / 2));
+      await new Promise(r => setTimeout(r, 500 * attempt));
+      continue;
     }
-    if (error) return { data: rows, error };
+    attempt = 0;
     const page = Array.isArray(data) ? data : [];
     rows.push(...page);
-    if (page.length < PAGE_SIZE) break;
+    if (page.length < size) break;
+    offset += size;
   }
   return { data: rows, error: null };
 };

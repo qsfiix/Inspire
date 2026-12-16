@@ -1,0 +1,61 @@
+name: Site health
+
+# Checks the live site every morning and after each push. A failed run sends the usual GitHub
+# e-mail to the repository owner. Added after Dec 2026, when ~9600 static pages were missing for two
+# weeks without anyone noticing.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  push:
+    branches: [data-layer-trust-refactor]
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for the deployment after a push
+        if: github.event_name == 'push'
+        run: sleep 420
+
+      - name: Sitemap has the static pages
+        run: |
+          set -euo pipefail
+          curl -fsS "https://www.inspirella.ch/sitemap.xml?check=$(date +%s)" -o sitemap.xml
+          n=$(grep -c "<loc>" sitemap.xml || true)
+          echo "sitemap URLs: $n"
+          if [ "$n" -lt 5000 ]; then echo "::error::sitemap has only $n URLs (expected about 9600)"; exit 1; fi
+
+      - name: Random sample of pages answers 200
+        run: |
+          set -uo pipefail
+          grep -o "<loc>[^<]*</loc>" sitemap.xml | sed 's#<loc>##;s#</loc>##' | shuf -n 40 > sample.txt
+          fails=0
+          while read -r u; do
+            c=$(curl -s -o /dev/null -w "%{http_code}" "$u?check=1")
+            if [ "$c" != "200" ]; then echo "::error::$c $u"; fails=$((fails+1)); fi
+          done < sample.txt
+          echo "failed: $fails of 40"
+          [ "$fails" -eq 0 ]
+
+      - name: Key pages answer 200
+        run: |
+          set -uo pipefail
+          fails=0
+          for p in / /login/ /pathmap/ /ressourcen/ /karte/ /uk/ /en/beruf/ /uk/beruf/ /berufe/ /schulen/ /status-s/ /robots.txt /llms.txt /og-image.png; do
+            c=$(curl -s -o /dev/null -w "%{http_code}" "https://www.inspirella.ch$p")
+            echo "$c $p"
+            if [ "$c" != "200" ]; then echo "::error::$c $p"; fails=$((fails+1)); fi
+          done
+          [ "$fails" -eq 0 ]
+
+      - name: Database answers the app's public queries
+        env:
+          KEY: sb_publishable_IqGPxiQGwhUQWdL9PYmcIQ_Jnv_HwVz
+        run: |
+          set -euo pipefail
+          for q in "professions?select=id&is_active=eq.true&limit=1" "institutions?select=id&limit=1" "learning_paths?select=id&limit=1"; do
+            c=$(curl -s -o /dev/null -w "%{http_code}" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "https://wfsffzkoaxilirvylswu.supabase.co/rest/v1/$q")
+            echo "$c $q"
+            [ "$c" = "200" ] || { echo "::error::Supabase $c for $q"; exit 1; }
+          done

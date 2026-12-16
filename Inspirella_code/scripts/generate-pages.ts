@@ -16,8 +16,8 @@
  * files, a bot request costs no database query and no server code.
  *
  * Only the public anon key is used (same read access the browser app has).
- * A failure here must never break a deploy: it logs and exits 0, and the app
- * itself keeps working without the pages.
+ * On Railway a failure here fails the build (the last good deployment stays live); locally it only
+ * warns, and the app itself keeps working without the pages.
  */
 import "dotenv/config";
 import fs from "node:fs/promises";
@@ -26,6 +26,20 @@ import { createClient } from "@supabase/supabase-js";
 import { TRANSLATIONS } from "../src/data";
 import { IMPRESSUM, PRIVACY, type LegalDoc } from "../src/features/legalText";
 
+/**
+ * On Railway (or with PAGES_STRICT=1) a build without the static pages must fail, so the last good
+ * deployment stays live. Dec 2026: two builds silently shipped without ~9600 pages for two weeks.
+ */
+const STRICT = !!(process.env.RAILWAY_ENVIRONMENT_NAME || process.env.RAILWAY_ENVIRONMENT || process.env.PAGES_STRICT === "1");
+/** Fewer URLs than this in the sitemap means something went wrong (normal: ~9600). */
+const MIN_SITEMAP_URLS = Number(process.env.MIN_SITEMAP_URLS || 5000);
+function abortOrSkip(message: string): void {
+  if (STRICT) {
+    console.error(`[pages] FATAL: ${message} - failing the build so the last good deployment stays live.`);
+    process.exit(1);
+  }
+  console.warn(`[pages] ${message} Skipping.`);
+}
 const SITE = (process.env.SITE_URL || "https://www.inspirella.ch").replace(/\/+$/, "");
 const DIST = path.join(process.cwd(), "dist");
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -3046,7 +3060,7 @@ async function main() {
   const rawUrl = process.env.SUPABASE_URL || "";
   const key = process.env.SUPABASE_ANON_KEY || "";
   if (!rawUrl || !key) {
-    console.warn("[pages] SUPABASE_URL / SUPABASE_ANON_KEY not set at build time. Skipping page generation.");
+    abortOrSkip("SUPABASE_URL / SUPABASE_ANON_KEY not set at build time.");
     return;
   }
   // Tolerate a pasted REST endpoint (".../rest/v1") - the client wants the bare project URL.
@@ -3083,7 +3097,7 @@ async function main() {
   const factRows = await grab("profession_facts");
 
   if (!professions.length) {
-    console.warn("[pages] No professions returned - leaving dist/ untouched.");
+    abortOrSkip("No professions returned.");
     return;
   }
 
@@ -3565,6 +3579,7 @@ async function main() {
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls.map(u => `  <url><loc>${esc(u.loc)}</loc><lastmod>${u.lastmod || today}</lastmod></url>`).join("\n") +
     `\n</urlset>\n`;
+  if (urls.length < MIN_SITEMAP_URLS) abortOrSkip(`sitemap has only ${urls.length} URLs (expected at least ${MIN_SITEMAP_URLS}).`);
   await fs.writeFile(path.join(DIST, "sitemap.xml"), sitemap, "utf8");
 
   console.log(
@@ -3573,6 +3588,7 @@ async function main() {
 }
 
 main().catch(err => {
-  // Never fail the deploy over SEO pages.
-  console.error("[pages] Generation failed, continuing without pre-rendered pages:", err?.message || err);
+  // In production a build without the pages fails (the last good deployment stays live); locally it only warns.
+  console.error("[pages] Generation failed:", err?.message || err);
+  if (STRICT) process.exit(1);
 });
