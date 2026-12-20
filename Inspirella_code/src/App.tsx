@@ -27,7 +27,7 @@ import MapboxMapGate from "./components/MapboxMapGate";
 import SectionGlow from "./components/SectionGlow";
 import { fetchSupabaseConfig, getMapboxConfig } from "./supabaseClient";
 import { DataRepository } from "./data/Repository";
-import { exampleTrackers } from "./data/seedData";
+import { exampleTrackers, EXAMPLE_TRACKERS } from "./data/seedData";
 import { localizedMatches } from "./lib/localized";
 
 import SiteNav from "./components/SiteNav";
@@ -51,7 +51,7 @@ import { PUBLIC_TABS, PROTECTED_TABS, OPEN_TO_GUESTS, STATIC_TAB_PATHS, pathForT
 
 export default function App() {
   // Language of a visitor without a saved profile: the address (?lang=uk, used for shared links), then the language
-  // chosen on an earlier visit, otherwise English (everyone starts in English and switches in the header).
+  // chosen on an earlier visit, then the browser's language, otherwise English.
   const [currentLanguage, setCurrentLanguage] = useState<LanguageCode>(() => {
     const known = ["de", "en", "fr", "it", "uk"];
     try {
@@ -63,6 +63,15 @@ export default function App() {
       const saved = window.localStorage.getItem("inspirella-lang");
       if (saved && known.includes(saved)) return saved as LanguageCode;
     } catch { /* blocked storage: fall through */ }
+    // First visit: the browser's own language (a visitor from Lausanne or Lugano lands in French or Italian),
+    // English only when none of the five site languages is among the browser's preferences.
+    try {
+      const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) || [];
+      for (const p of prefs) {
+        const base = String(p || "").toLowerCase().split("-")[0];
+        if (known.includes(base)) return base as LanguageCode;
+      }
+    } catch { /* no navigator: fall through */ }
     return "en";
   });
   // Every page has its own address (/pathmap/, /ressourcen/ ...) so search engines can follow links to it and the
@@ -269,7 +278,17 @@ export default function App() {
       // local cache yet) and immediately overwrite them with the example goal,
       // since saveTrackers() replaces the whole cloud list on every save.
       if (DataRepository.hasStoredTrackers() || cachedTrackers.length > 0) {
-        setTrackers(cachedTrackers);
+        // The old untouched example ("Learn everyday Swiss German") is swapped for the current one.
+        const oldExample = (g: TrackerGoal) => g.isExample && g.id === EXAMPLE_TRACKERS[0].id && g.items.every(i => !i.completed)
+          && /Schweizerdeutsch|Swiss German|suisse allemand|svizzero tedesco|швейцарську німецьку/i.test(g.title);
+        if (cachedTrackers.some(oldExample)) {
+          const fresh = exampleTrackers(currentLanguage)[0];
+          const updated = cachedTrackers.map(g => (oldExample(g) ? fresh : g));
+          setTrackers(updated);
+          DataRepository.saveTrackers(updated);
+        } else {
+          setTrackers(cachedTrackers);
+        }
       } else {
         const initialTrackers: TrackerGoal[] = exampleTrackers(currentLanguage);
         setTrackers(initialTrackers);

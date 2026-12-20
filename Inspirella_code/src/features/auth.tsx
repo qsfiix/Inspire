@@ -679,7 +679,7 @@ export function OnboardingView({ t, currentLanguage = "en", isDark, submitOnboar
       transition={{ duration: 0.35, ease: "easeOut" }}
       className="max-w-2xl mx-auto py-8 px-4 text-left"
     >
-      <div className="card-premium p-6 sm:p-8 space-y-8 shadow-2xl relative overflow-hidden rounded-3xl border border-violet-500/20">
+      <div className="card-premium p-6 sm:p-8 space-y-8 shadow-2xl relative overflow-clip rounded-3xl border border-violet-500/20">
         <div className="space-y-4">
           <div className="flex items-center justify-between text-xs font-mono">
             <span className={`text-xs uppercase tracking-wider ${isDark ? "text-violet-400 font-bold" : "text-violet-950 font-black animate-pulse"}`}>
@@ -977,7 +977,9 @@ export function OnboardingView({ t, currentLanguage = "en", isDark, submitOnboar
           </p>
         )}
 
-        <div className="flex items-center justify-between gap-3 pt-5 border-t border-violet-500/10">
+        {/* Wraps on narrow phones: four controls in one row were wider than the card, and focusing
+            "Continue" scrolled the card sideways (the question was cut off on the left). */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-5 border-t border-violet-500/10">
           {step > 0 ? (
             <button
               type="button"
@@ -991,7 +993,7 @@ export function OnboardingView({ t, currentLanguage = "en", isDark, submitOnboar
             <div className="w-1"></div>
           )}
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 min-w-0 ml-auto">
             {(!currentMeta.required || isGuestFlow) && step < lastStep && (
               <button
                 type="button"
@@ -1014,7 +1016,7 @@ export function OnboardingView({ t, currentLanguage = "en", isDark, submitOnboar
               type="button"
               onClick={handleNext}
               disabled={!currentValid}
-              className={`btn-primary py-2.5 px-6 text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`btn-primary py-2.5 px-6 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                 !currentValid ? "opacity-50 cursor-not-allowed" : ""
               }`}
             >

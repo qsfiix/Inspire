@@ -1231,7 +1231,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     chooseInterests: "Che cosa ti interessa?",
     chooseGoals: "Che cosa vuoi fare con Inspirella?",
     chooseStage: "A che punto sei ora?",
-    interests_academic: "Scienza & Ricerca Academica",
+    interests_academic: "Scienza & Ricerca accademica",
     interests_vocational: "Mestieri manuali & pratici",
     interests_arts: "Arti visive & Design",
     interests_tech: "Software & Tecnologia",

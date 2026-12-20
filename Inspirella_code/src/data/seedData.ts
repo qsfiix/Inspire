@@ -16,23 +16,23 @@ import { TrackerGoal } from "../types";
 export const EXAMPLE_TRACKERS: TrackerGoal[] = [
   {
     id: "8f14e45f-ceea-467e-add2-000000000001",
-    title: "Learn everyday Swiss German",
+    title: "Discover 3 careers",
     category: "education",
-    description: "A small daily step towards feeling at home in a German-speaking canton",
+    description: "A small step each week: compare careers before you try one out",
     streak: 0,
     progress: 0,
     items: [
       {
         id: "8f14e45f-ceea-467e-add2-000000000002",
-        text: "Learn 10 everyday words (Grüezi, Rüebli, Velo, ...)",
+        text: "Open and compare 3 career profiles on Inspirella",
         completed: false,
-        frequency: "daily"
+        frequency: "weekly"
       },
       {
         id: "8f14e45f-ceea-467e-add2-000000000003",
-        text: "Listen to 10 minutes of SRF radio",
+        text: "Plan a trial apprenticeship or an information event",
         completed: false,
-        frequency: "daily"
+        frequency: "weekly"
       }
     ],
     createdAt: new Date().toISOString(),
@@ -40,12 +40,14 @@ export const EXAMPLE_TRACKERS: TrackerGoal[] = [
   }
 ];
 
+// The example used to be "Learn everyday Swiss German", which was wrong for French-, Italian- and German-speaking
+// visitors. Exploring careers fits every language region and leads into the product.
 const EXAMPLE_TEXT: Record<string, { title: string; description: string; items: [string, string] }> = {
-  de: { title: "Alltags-Schweizerdeutsch lernen", description: "Ein kleiner täglicher Schritt, um dich in einem deutschsprachigen Kanton zu Hause zu fühlen", items: ["10 Alltagswörter lernen (Grüezi, Rüebli, Velo, ...)", "10 Minuten SRF-Radio hören"] },
-  en: { title: "Learn everyday Swiss German", description: "A small daily step towards feeling at home in a German-speaking canton", items: ["Learn 10 everyday words (Grüezi, Rüebli, Velo, ...)", "Listen to 10 minutes of SRF radio"] },
-  fr: { title: "Apprendre le suisse allemand du quotidien", description: "Un petit pas par jour pour se sentir chez soi dans un canton germanophone", items: ["Apprendre 10 mots du quotidien (Grüezi, Rüebli, Velo, ...)", "Écouter 10 minutes de radio SRF"] },
-  it: { title: "Imparare lo svizzero tedesco di tutti i giorni", description: "Un piccolo passo al giorno per sentirsi a casa in un cantone germanofono", items: ["Imparare 10 parole di uso quotidiano (Grüezi, Rüebli, Velo, ...)", "Ascoltare 10 minuti di radio SRF"] },
-  uk: { title: "Вивчати швейцарську німецьку для щодня", description: "Маленький щоденний крок, щоб почуватися вдома в німецькомовному кантоні", items: ["Вивчити 10 щоденних слів (Grüezi, Rüebli, Velo, ...)", "Слухати 10 хвилин радіо SRF"] }
+  de: { title: "3 Berufe entdecken", description: "Ein kleiner Schritt pro Woche: Berufe vergleichen, bevor du schnupperst", items: ["3 Berufsprofile auf Inspirella öffnen und vergleichen", "Eine Schnupperlehre oder einen Info-Anlass planen"] },
+  en: { title: "Discover 3 careers", description: "A small step each week: compare careers before you try one out", items: ["Open and compare 3 career profiles on Inspirella", "Plan a trial apprenticeship or an information event"] },
+  fr: { title: "Découvrir 3 métiers", description: "Un petit pas par semaine : comparer des métiers avant d'en tester un", items: ["Ouvrir et comparer 3 fiches métier sur Inspirella", "Prévoir un stage en entreprise ou une séance d'information"] },
+  it: { title: "Scoprire 3 professioni", description: "Un piccolo passo alla settimana: confrontare le professioni prima di provarne una", items: ["Aprire e confrontare 3 schede professione su Inspirella", "Pianificare uno stage di orientamento o una serata informativa"] },
+  uk: { title: "Відкрити 3 професії", description: "Маленький крок щотижня: порівняти професії, перш ніж спробувати одну", items: ["Відкрити й порівняти 3 профілі професій на Inspirella", "Запланувати пробну практику (Schnupperlehre) або інформаційний захід"] }
 };
 
 /** The example goal, written in the visitor's language. */

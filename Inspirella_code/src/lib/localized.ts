@@ -56,6 +56,37 @@ export function inLang<T>(language: LanguageCode, de: T, uk?: T | null): T {
   return language === "uk" && uk ? uk : de;
 }
 
+/** Translations of a German-source row, by language (German stays in the row's own fields). */
+export type Translations<S> = { en?: S; fr?: S; it?: S; uk?: S };
+
+function hasValue(v: unknown): boolean {
+  if (typeof v === "string") return v.trim().length > 0;
+  if (Array.isArray(v)) return v.length > 0;
+  return v !== null && v !== undefined;
+}
+
+/**
+ * Picks one field of a German-source row (transitions, path-map stages) in the user's language.
+ * Order: own translation -> English (French and Italian only) -> German original.
+ * Ukrainian keeps its previous behaviour: Ukrainian text, else German.
+ */
+export function pickTr<D, T extends Translations<object>>(
+  language: LanguageCode,
+  de: D,
+  item: T | null | undefined,
+  key: keyof NonNullable<T["uk"]> & string
+): D {
+  if (language === "de" || !item) return de;
+  const read = (lang: keyof Translations<object>): unknown => (item[lang] as Record<string, unknown> | undefined)?.[key];
+  const own = read(language);
+  if (hasValue(own)) return own as unknown as D;
+  if (language === "fr" || language === "it") {
+    const en = read("en");
+    if (hasValue(en)) return en as unknown as D;
+  }
+  return de;
+}
+
 /**
  * Same as `localizedText` but for localized string arrays (e.g. skills, key facts).
  */

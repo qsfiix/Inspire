@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { DataRepository } from "../data/Repository";
 import type { AdmissionCondition, EducationProgram, EducationTransition, LanguageCode } from "../types";
-import { inLang } from "../lib/localized";
+import { inLang, pickTr } from "../lib/localized";
 import { admissionsFor, hfFieldLabel, hfFieldOf, kindLabel, NATIONAL_ROUTES, nodeLabel, programsFor, routeLabel, transitionsFrom } from "../lib/pathwayInfo";
 
 /**
@@ -56,6 +56,8 @@ type Ui = {
   cost: string;
   source: string;
   germanNote: string;
+  /** Transitions are translated into every language: only the deadline reminder applies. */
+  waysNote: string;
   verified: string;
   bridgeTitle: (canton: string) => string;
   bridgeHint: string;
@@ -82,6 +84,7 @@ const UI: Record<LanguageCode, Ui> = {
     cost: "Kosten",
     source: "Quelle",
     germanNote: "Fristen ändern sich jedes Jahr: prüfe sie auf der Quellseite.",
+    waysNote: "Bedingungen ändern sich: prüfe sie auf der Quellseite.",
     verified: "Geprüft",
     bridgeTitle: c => `Plan B: Brückenangebote im Kanton ${c}`,
     bridgeHint: "Wenn es mit der Lehrstelle oder der Schule nicht gleich klappt, gibt es Angebote, die dich vorbereiten und die Zeit sinnvoll nutzen.",
@@ -106,6 +109,7 @@ const UI: Record<LanguageCode, Ui> = {
     cost: "Cost",
     source: "Source",
     germanNote: "Texts are in German. Deadlines change every year: check them on the source page.",
+    waysNote: "Translated from official German-language sources. Conditions change: check them on the source page.",
     verified: "Checked",
     bridgeTitle: c => `Plan B: bridge programmes in canton ${c}`,
     bridgeHint: "If the apprenticeship or school does not work out right away, there are programmes that prepare you and make good use of the time.",
@@ -130,6 +134,7 @@ const UI: Record<LanguageCode, Ui> = {
     cost: "Coût",
     source: "Source",
     germanNote: "Textes en allemand. Les délais changent chaque année : vérifie-les sur la page source.",
+    waysNote: "Traduit de sources officielles en allemand. Les conditions changent : vérifie-les sur la page source.",
     verified: "Vérifié",
     bridgeTitle: c => `Plan B : offres transitoires dans le canton ${c}`,
     bridgeHint: "Si la place d'apprentissage ou l'école ne vient pas tout de suite, il existe des offres qui te préparent et font bien utiliser le temps.",
@@ -154,6 +159,7 @@ const UI: Record<LanguageCode, Ui> = {
     cost: "Costi",
     source: "Fonte",
     germanNote: "Testi in tedesco. Le scadenze cambiano ogni anno: verificale sulla pagina della fonte.",
+    waysNote: "Tradotto da fonti ufficiali in tedesco. Le condizioni cambiano: verificale sulla pagina della fonte.",
     verified: "Verificato",
     bridgeTitle: c => `Piano B: offerte transitorie nel cantone ${c}`,
     bridgeHint: "Se il posto di tirocinio o la scuola non arrivano subito, ci sono offerte che ti preparano e usano bene il tempo.",
@@ -178,6 +184,7 @@ const UI: Record<LanguageCode, Ui> = {
     cost: "Вартість",
     source: "Джерело",
     germanNote: "Тексти взято з офіційних німецькомовних джерел і перекладено. Терміни щороку змінюються: перевіряйте їх на сторінці джерела.",
+    waysNote: "Тексти взято з офіційних німецькомовних джерел і перекладено. Умови змінюються: перевіряйте їх на сторінці джерела.",
     verified: "Перевірено",
     bridgeTitle: c => `План Б: перехідні програми (Brückenangebot) у кантоні ${c}`,
     bridgeHint: "Якщо місце для навчання з практикою чи школа не знаходяться одразу, є програми, які готують вас і дають змогу з користю провести цей час.",
@@ -337,9 +344,9 @@ export function NextWaysBox({ nodes, language, isDark }: BoxProps & { nodes: str
               </b>
               <span className="shrink-0 text-[10px] font-mono text-violet-400">{kindLabel(t.kind, language)}</span>
             </div>
-            <p className={textClass(isDark)}>{inLang(language, t.label, t.uk?.label)}</p>
-            <Field label={ui.conditions} value={inLang(language, t.conditions, t.uk?.conditions)} isDark={isDark} />
-            <Field label={ui.duration} value={inLang(language, t.duration, t.uk?.duration)} isDark={isDark} />
+            <p className={textClass(isDark)}>{pickTr(language, t.label, t, "label")}</p>
+            <Field label={ui.conditions} value={pickTr(language, t.conditions, t, "conditions")} isDark={isDark} />
+            <Field label={ui.duration} value={pickTr(language, t.duration, t, "duration")} isDark={isDark} />
             {t.url && (
               <a href={t.url} target="_blank" rel="noopener noreferrer" className={linkClass(isDark)}>
                 {ui.source} <ExternalLink className="h-3 w-3" />
@@ -348,7 +355,7 @@ export function NextWaysBox({ nodes, language, isDark }: BoxProps & { nodes: str
           </li>
         ))}
       </ul>
-      <p className={`text-[11px] text-muted`}>{ui.germanNote}</p>
+      <p className={`text-[11px] text-muted`}>{ui.waysNote}</p>
     </div>
   );
 }

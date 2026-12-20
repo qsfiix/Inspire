@@ -429,8 +429,14 @@ export interface EducationTransition {
   exception?: boolean;
   /** Cantons where this way exists (two-letter codes); undefined = everywhere. */
   cantons?: string[];
-  uk?: { label?: string; conditions?: string; duration?: string; typicalAge?: string; notes?: string };
+  uk?: EducationTransitionText;
+  en?: EducationTransitionText;
+  fr?: EducationTransitionText;
+  it?: EducationTransitionText;
 }
+
+/** The translatable text of an education transition (German lives in the transition itself). */
+export interface EducationTransitionText { label?: string; conditions?: string; duration?: string; typicalAge?: string; notes?: string }
 
 /** A stage of the Swiss education system as drawn on the Swiss Path Map (education_nodes). */
 export interface EducationNode {
@@ -451,8 +457,14 @@ export interface EducationNode {
   goodToKnow: string[];
   url?: string;
   verified: boolean;
-  uk?: { duration?: string; typicalAge?: string; diploma?: string; requirements?: string; cantonalNote?: string; goodToKnow?: string[] };
+  uk?: EducationNodeText;
+  en?: EducationNodeText;
+  fr?: EducationNodeText;
+  it?: EducationNodeText;
 }
+
+/** The translatable facts of a path-map stage (German lives in the node itself). */
+export interface EducationNodeText { duration?: string; typicalAge?: string; diploma?: string; requirements?: string; cantonalNote?: string; goodToKnow?: string[] }
 
 /** What a canton does at one stage of the system (canton_stage_facts): school model, Langgymnasium or not, newcomer schooling, offices. */
 export interface CantonStageFact {

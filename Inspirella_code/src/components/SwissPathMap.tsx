@@ -4,7 +4,7 @@ import { DataRepository } from "../data/Repository";
 import type { AudienceFact, CantonStageFact, EducationNode, EducationTransition, LanguageCode, RouteBackground } from "../types";
 import { AdmissionBox, BridgeBox } from "./PathwayInfo";
 import { kindLabel, nodeLabel } from "../lib/pathwayInfo";
-import { inLang } from "../lib/localized";
+import { inLang, pickTr } from "../lib/localized";
 import {
   admissionRoutesForNode,
   buildEdges,
@@ -241,7 +241,7 @@ const UI: Record<LanguageCode, Ui> = {
     notes: "Notes",
     pickCanton: "See admission in your canton",
     anyCanton: "Choose canton",
-    germanNote: "The details below the summary come from official sources and are in German. Deadlines and conditions change: check them on the official page.",
+    germanNote: "The details below the summary come from official German-language sources and have been translated. Deadlines and conditions change: check them on the official page.",
     disclaimer: "Guidance, not an official service. Sources: berufsberatung.ch, SBFI, EDK, swissuniversities. Rules differ by canton and school.",
     close: "Close",
     loading: "Loading the map…",
@@ -317,7 +317,7 @@ const UI: Record<LanguageCode, Ui> = {
     notes: "Remarques",
     pickCanton: "Voir l'admission dans ton canton",
     anyCanton: "Choisir le canton",
-    germanNote: "Les détails sous le résumé viennent de sources officielles et sont en allemand. Les délais et conditions changent : vérifie-les sur la page officielle.",
+    germanNote: "Les détails sous le résumé viennent de sources officielles en allemand et ont été traduits. Les délais et conditions changent : vérifie-les sur la page officielle.",
     disclaimer: "Une orientation, pas un service officiel. Sources : berufsberatung.ch, SEFRI, CDIP, swissuniversities. Les règles varient selon le canton et l'école.",
     close: "Fermer",
     loading: "Chargement de la carte…",
@@ -393,7 +393,7 @@ const UI: Record<LanguageCode, Ui> = {
     notes: "Note",
     pickCanton: "Vedi l'ammissione nel tuo cantone",
     anyCanton: "Scegli il cantone",
-    germanNote: "I dettagli sotto il riassunto provengono da fonti ufficiali e sono in tedesco. Scadenze e condizioni cambiano: verificale sulla pagina ufficiale.",
+    germanNote: "I dettagli sotto il riassunto provengono da fonti ufficiali in tedesco e sono stati tradotti. Scadenze e condizioni cambiano: verificale sulla pagina ufficiale.",
     disclaimer: "Un orientamento, non un servizio ufficiale. Fonti: berufsberatung.ch, SEFRI, CDPE, swissuniversities. Le regole variano da cantone a cantone e da scuola a scuola.",
     close: "Chiudi",
     loading: "Caricamento della mappa…",
@@ -895,20 +895,20 @@ export default function SwissPathMap({ currentLanguage, theme, isLoggedIn, onGoa
 
         {n && (
           <div className={`space-y-3 rounded-xl border p-3 border-line bg-mist`}>
-            <Fact name={ui.duration} value={inLang(currentLanguage, n.duration, n.uk?.duration)} />
-            <Fact name={ui.age} value={inLang(currentLanguage, n.typicalAge, n.uk?.typicalAge)} />
-            <Fact name={ui.diploma} value={inLang(currentLanguage, n.diploma, n.uk?.diploma)} />
-            <Fact name={ui.requirements} value={inLang(currentLanguage, n.requirements, n.uk?.requirements)} />
-            <Fact name={ui.cantonal} value={inLang(currentLanguage, n.cantonalNote, n.uk?.cantonalNote)} />
+            <Fact name={ui.duration} value={pickTr(currentLanguage, n.duration, n, "duration")} />
+            <Fact name={ui.age} value={pickTr(currentLanguage, n.typicalAge, n, "typicalAge")} />
+            <Fact name={ui.diploma} value={pickTr(currentLanguage, n.diploma, n, "diploma")} />
+            <Fact name={ui.requirements} value={pickTr(currentLanguage, n.requirements, n, "requirements")} />
+            <Fact name={ui.cantonal} value={pickTr(currentLanguage, n.cantonalNote, n, "cantonalNote")} />
             <p className={`text-[11px] ${muted}`}>{ui.germanNote}</p>
           </div>
         )}
 
-        {n && inLang(currentLanguage, n.goodToKnow, n.uk?.goodToKnow && n.uk.goodToKnow.length === n.goodToKnow.length ? n.uk.goodToKnow : undefined).length > 0 && (
+        {n && pickTr(currentLanguage, n.goodToKnow, n, "goodToKnow").length > 0 && (
           <div>
             <span className={label}>{ui.good}</span>
             <ul className={`mt-1 list-disc space-y-1 pl-4 text-[12px] leading-relaxed ${cardText}`}>
-              {inLang(currentLanguage, n.goodToKnow, n.uk?.goodToKnow && n.uk.goodToKnow.length === n.goodToKnow.length ? n.uk.goodToKnow : undefined).map(f => <li key={f}>{f}</li>)}
+              {pickTr(currentLanguage, n.goodToKnow, n, "goodToKnow").map(f => <li key={f}>{f}</li>)}
             </ul>
           </div>
         )}
@@ -1093,7 +1093,7 @@ export default function SwissPathMap({ currentLanguage, theme, isLoggedIn, onGoa
         {e.transitions.map(t => (
           <li key={t.id} className={`space-y-2 rounded-xl border p-3 border-line bg-mist`}>
             <div className="flex items-start justify-between gap-2">
-              <b className={`text-[13px] leading-snug text-ink`}>{inLang(currentLanguage, t.label, t.uk?.label)}</b>
+              <b className={`text-[13px] leading-snug text-ink`}>{pickTr(currentLanguage, t.label, t, "label")}</b>
               <span className="shrink-0 text-[10px] font-mono text-violet-400">{kindLabel(t.kind, currentLanguage)}</span>
             </div>
             {(t.exception || t.cantons) && (
@@ -1101,10 +1101,10 @@ export default function SwissPathMap({ currentLanguage, theme, isLoggedIn, onGoa
                 {[t.exception ? ui.exceptionNote : "", t.cantons ? ui.onlyIn(t.cantons.join(", ")) : ""].filter(Boolean).join(" ")}
               </p>
             )}
-            <Fact name={ui.conditions} value={inLang(currentLanguage, t.conditions, t.uk?.conditions)} />
-            <Fact name={ui.duration} value={inLang(currentLanguage, t.duration, t.uk?.duration)} />
-            <Fact name={ui.age} value={inLang(currentLanguage, t.typicalAge, t.uk?.typicalAge)} />
-            <Fact name={ui.notes} value={inLang(currentLanguage, t.notes, t.uk?.notes)} />
+            <Fact name={ui.conditions} value={pickTr(currentLanguage, t.conditions, t, "conditions")} />
+            <Fact name={ui.duration} value={pickTr(currentLanguage, t.duration, t, "duration")} />
+            <Fact name={ui.age} value={pickTr(currentLanguage, t.typicalAge, t, "typicalAge")} />
+            <Fact name={ui.notes} value={pickTr(currentLanguage, t.notes, t, "notes")} />
             {t.url && (
               <a href={t.url} target="_blank" rel="noopener noreferrer" className={link}>
                 {ui.official} <ExternalLink className="h-3 w-3" />
@@ -1135,8 +1135,8 @@ export default function SwissPathMap({ currentLanguage, theme, isLoggedIn, onGoa
   const stepSummary = (stepEdge: MapEdge) => {
     const t = stepEdge.transitions[0];
     // "Von X zu Y: what happens" -> "what happens"; the stage names are already shown.
-    const label = inLang(currentLanguage, t?.label ?? "", t?.uk?.label);
-    return label.split(": ").slice(1).join(": ") || inLang(currentLanguage, t?.duration, t?.uk?.duration) || label;
+    const label = pickTr(currentLanguage, t?.label ?? "", t, "label");
+    return label.split(": ").slice(1).join(": ") || pickTr(currentLanguage, t?.duration, t, "duration") || label;
   };
 
   return (

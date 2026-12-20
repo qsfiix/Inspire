@@ -1616,6 +1616,13 @@ export const DataRepository = {
       const to = normalizeText(r.to_node);
       const label = normalizeText(r.label_de);
       if (!from || !to || !label) return [];
+      const transitionText = (lang: "en" | "fr" | "it" | "uk") => ({
+        label: normalizeText(r[`label_${lang}`]),
+        conditions: normalizeText(r[`conditions_${lang}`]),
+        duration: normalizeText(r[`duration_text_${lang}`]),
+        typicalAge: normalizeText(r[`typical_age_text_${lang}`]),
+        notes: normalizeText(r[`notes_${lang}`])
+      });
       return [{
         id: String(r.id),
         from,
@@ -1630,13 +1637,10 @@ export const DataRepository = {
         verified: r.verification_status === "verified",
         exception: r.route_role === "exception",
         cantons: Array.isArray(r.cantons) && r.cantons.length ? r.cantons.map((c: unknown) => String(c).toUpperCase()) : undefined,
-        uk: {
-          label: normalizeText(r.label_uk),
-          conditions: normalizeText(r.conditions_uk),
-          duration: normalizeText(r.duration_text_uk),
-          typicalAge: normalizeText(r.typical_age_text_uk),
-          notes: normalizeText(r.notes_uk)
-        }
+        uk: transitionText("uk"),
+        en: transitionText("en"),
+        fr: transitionText("fr"),
+        it: transitionText("it")
       }];
     });
   },
@@ -1656,6 +1660,19 @@ export const DataRepository = {
       const label = Object.fromEntries(langs.map(l => [l, pick(r, "label", l)])) as EducationNode["label"];
       const summary = Object.fromEntries(langs.map(l => [l, pick(r, "summary", l)])) as EducationNode["summary"];
       const facts = Array.isArray(r.good_to_know_de) ? (r.good_to_know_de as unknown[]).map(f => normalizeText(f)).filter((f): f is string => !!f) : [];
+      const nodeText = (lang: "en" | "fr" | "it" | "uk") => {
+        const list = r[`good_to_know_${lang}`];
+        const translated = Array.isArray(list) ? (list as unknown[]).map(f => normalizeText(f)).filter((f): f is string => !!f) : [];
+        return {
+          duration: normalizeText(r[`duration_${lang}`]),
+          typicalAge: normalizeText(r[`typical_age_${lang}`]),
+          diploma: normalizeText(r[`diploma_${lang}`]),
+          requirements: normalizeText(r[`requirements_${lang}`]),
+          cantonalNote: normalizeText(r[`cantonal_note_${lang}`]),
+          // A translated list is used only when it covers every German fact.
+          goodToKnow: translated.length && translated.length === facts.length ? translated : undefined
+        };
+      };
       return [{
         code,
         band: typeof r.band === "number" ? r.band : Number(r.band ?? 2),
@@ -1671,14 +1688,10 @@ export const DataRepository = {
         goodToKnow: facts,
         url: normalizeUrl(r.official_url) ?? normalizeUrl(r.evidence_url),
         verified: r.verification_status === "verified",
-        uk: {
-          duration: normalizeText(r.duration_uk),
-          typicalAge: normalizeText(r.typical_age_uk),
-          diploma: normalizeText(r.diploma_uk),
-          requirements: normalizeText(r.requirements_uk),
-          cantonalNote: normalizeText(r.cantonal_note_uk),
-          goodToKnow: Array.isArray(r.good_to_know_uk) ? (r.good_to_know_uk as unknown[]).map(f => normalizeText(f)).filter((f): f is string => !!f) : undefined
-        }
+        uk: nodeText("uk"),
+        en: nodeText("en"),
+        fr: nodeText("fr"),
+        it: nodeText("it")
       }];
     });
   },
