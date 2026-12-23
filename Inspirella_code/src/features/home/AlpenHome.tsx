@@ -1,3 +1,4 @@
+import { careerPath } from "./careerPath";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { LanguageCode } from "../../types";
 import { TRANSLATIONS } from "../../data";
@@ -167,7 +168,7 @@ export default function AlpenHome({ language, onTab, onStartGuest }: Props) {
             <h1 lang={language}>{heroA} <span className="l2">{heroBText}<span className="dot">.</span></span></h1>
             <p className="sub">{c.hero.sub}</p>
             <HomeSearch copy={c.hero} topics={c.topics} language={language} />
-            <div className="alp-examples"><span>{c.hero.examplesLabel}</span>{c.hero.examples.map(([label, href]) => <a key={href} href={href}>{label}</a>)}</div>
+            <div className="alp-examples"><span>{c.hero.examplesLabel}</span>{c.hero.examples.map(([label, href]) => <a key={href} href={href.startsWith("/beruf/") ? careerPath(language, href.split("/")[2]) : href}>{label}</a>)}</div>
             <HeroStats language={language} />
             <div className="alp-assure">{c.hero.assure.map(s => <span key={s}><Check />{s}</span>)}</div>
           </div>

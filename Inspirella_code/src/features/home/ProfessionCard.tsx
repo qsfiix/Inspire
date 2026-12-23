@@ -1,3 +1,4 @@
+import { careerPath } from "./careerPath";
 import { useEffect, useRef, useState } from "react";
 import type { LanguageCode } from "../../types";
 import { type HomeCopy, PROFESSION_DESC } from "./homeCopy";
@@ -107,7 +108,7 @@ export default function ProfessionCard({ copy, language }: { copy: HomeCopy["pro
           </div>
           <div className="pfoot">
             <p className="psrc">{copy.source}</p>
-            <a className="alp-tolink" href={`/beruf/${p.slug}/`}>{copy.toProfession}<svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg></a>
+            <a className="alp-tolink" href={careerPath(language, p.slug)}>{copy.toProfession}<svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg></a>
           </div>
           {P[interest].length > 1 && (
             <div className="alp-interests more" role="group" aria-label={copy.nextList}>

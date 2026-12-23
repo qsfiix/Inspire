@@ -20,6 +20,7 @@
  * warns, and the app itself keeps working without the pages.
  */
 import "dotenv/config";
+import { careers, schools as schoolCopy, careerHubs, cantons, LANGUAGE_LABEL } from "./page-locales";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -299,8 +300,8 @@ function registerOg(url: string, title: string, description: string): string {
   const p = new URL(url).pathname.replace(/\/+$/, "");
   if (!p) return SITE + "/og-image.png";
   const parts = p.split("/").filter(Boolean);
-  const seg = parts[0] === "en" || parts[0] === "uk" ? parts[1] ?? "" : parts[0];
-  OG_INDEX[p] = { t: title.replace(/\s*\|\s*Inspirella$/, ""), s: truncate(description, 110), k: (parts[0] === "uk" ? OG_KINDS_UK[seg] : parts[0] === "en" ? OG_KINDS_EN[seg] : undefined) ?? OG_KINDS[seg] ?? "Inspirella" };
+  const seg = ["en", "uk", "fr", "it"].includes(parts[0]) ? parts[1] ?? "" : parts[0];
+  OG_INDEX[p] = { t: title.replace(/\s*\|\s*Inspirella$/, ""), s: truncate(description, 110), k: (parts[0] === "uk" ? OG_KINDS_UK[seg] : parts[0] === "en" ? OG_KINDS_EN[seg] : parts[0] === "fr" ? ({ beruf: "Métier", institution: "École" } as Record<string, string>)[seg] : parts[0] === "it" ? ({ beruf: "Professione", institution: "Scuola" } as Record<string, string>)[seg] : undefined) ?? OG_KINDS[seg] ?? "Inspirella" };
   return `${SITE}/og${p}.png`;
 }
 
@@ -309,6 +310,7 @@ const TOPO_SVG = "<svg class=\"topo\" viewBox=\"0 0 560 420\" preserveAspectRati
 
 /** The shared page shell: head/SEO tags, ambient background, nav, footer, theme + sand script. */
 function layout(o: LayoutOptions): string {
+  const locale = PROF_LANGS.find(l => l === o.lang);
   const nav = o.nav ?? { about: "Über Inspirella", app: "Zur App" };
   const ogImage = registerOg(o.url, o.ogTitle, o.description);
   const hreflang = (o.alternates ?? []).map(a => `<link rel="alternate" hreflang="${esc(a.lang)}" href="${esc(a.href)}">`).join("\n");
@@ -347,13 +349,17 @@ ${hreflang ? hreflang + "\n" : ""}${o.indexable ? "" : '<meta name="robots" cont
 ${TOPO_SVG}
 <nav>
   <a class="logo" href="/" aria-label="Inspirella">${MARK_SVG}Inspirella</a>
-  <div class="nav-r"><a class="opt" href="${o.lang === "uk" ? "/uk/beruf/" : o.lang === "en" ? "/en/beruf/" : "/berufe/"}">${o.lang === "uk" ? "Професії" : o.lang === "en" ? "Careers" : "Berufe"}</a><a class="opt" href="/schulen/">${o.lang === "uk" ? "Школи" : o.lang === "en" ? "Schools" : "Schulen"}</a><a class="opt" href="/ueber-inspirella/">${esc(nav.about)}</a><button class="tgl" id="tgl" type="button" aria-label="${o.lang === "uk" ? "Денний або нічний режим" : o.lang === "en" ? "Day or night mode" : "Tag- oder Nachtmodus"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button><a class="app" href="/">${esc(nav.app)}</a></div>
+  <div class="nav-r"><a class="opt" href="${locale ? "/" + locale + "/beruf/" : "/berufe/"}">${locale ? PL[locale].careers : "Berufe"}</a><a class="opt" href="${locale ? "/" + locale + "/institution/" : "/schulen/"}">${locale ? IL[locale].schools : "Schulen"}</a><a class="opt" href="/ueber-inspirella/">${esc(nav.about)}</a><button class="tgl" id="tgl" type="button" aria-label="${o.lang === "fr" ? "Mode jour ou nuit" : o.lang === "it" ? "Modalità giorno o notte" : o.lang === "uk" ? "Денний або нічний режим" : o.lang === "en" ? "Day or night mode" : "Tag- oder Nachtmodus"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button><a class="app" href="${locale ? "/?lang=" + locale : "/"}">${esc(nav.app)}</a></div>
 </nav>
 <main>
 ${o.main}
 </main>
 <div class="foot"><div class="in"><a class="brand" href="/">${MARK_SVG}Inspirella</a> ${
-    o.lang === "uk"
+    o.lang === "fr"
+      ? `<a href="/ueber-inspirella/">À propos</a> · <a href="/bildungssystem/">Système éducatif (allemand)</a> · <a href="/impressum/">Mentions légales</a> · <a href="/datenschutz/">Confidentialité</a> · <a href="#cookie-settings" data-cookie-settings>Paramètres des cookies</a>`
+      : o.lang === "it"
+      ? `<a href="/ueber-inspirella/">Chi siamo</a> · <a href="/bildungssystem/">Sistema educativo (tedesco)</a> · <a href="/impressum/">Note legali</a> · <a href="/datenschutz/">Privacy</a> · <a href="#cookie-settings" data-cookie-settings>Impostazioni dei cookie</a>`
+      : o.lang === "uk"
       ? `<a href="/ueber-inspirella/">Про Inspirella</a> · <a href="/uk/systema-osvity-shveitsarii/">Система освіти</a> · <a href="/impressum/">Імпресум</a> · <a href="/datenschutz/">Конфіденційність</a> · <a href="#cookie-settings" data-cookie-settings>Налаштування cookie</a>`
       : o.lang === "en"
         ? `<a href="/ueber-inspirella/">About Inspirella</a> · <a href="/en/swiss-education-system/">Education system</a> · <a href="/impressum/">Imprint</a> · <a href="/datenschutz/">Privacy</a> · <a href="#cookie-settings" data-cookie-settings>Cookie settings</a>`
@@ -661,7 +667,7 @@ function renderProfession(p: Row, slug: string, schools: Link[], ctx: Ctx, langs
     <h1>${esc(title)}</h1>
     ${short ? `<p class="lead">${esc(short)}</p>` : ""}
     <div class="cta-row"><a class="btn btn-primary" href="/ressourcen/?beruf=${encodeURIComponent(String(p.code || ""))}">Beruf in Inspirella erkunden →</a></div>
-    ${langs.length ? `<p class="more" style="margin-top:10px">${langs.map(l => `<a href="/${l}/beruf/${slug}/" hreflang="${l}" lang="${l}">${l === "uk" ? "Українською" : "In English"}</a>`).join(" · ")}</p>` : ""}
+    ${langs.length ? `<p class="more" style="margin-top:10px">${langs.map(l => `<a href="/${l}/beruf/${slug}/" hreflang="${l}" lang="${l}">${LANGUAGE_LABEL[l]}</a>`).join(" · ")}</p>` : ""}
   </header>
   ${glance.length ? `<section class="card"><h2>Auf einen Blick</h2><dl class="dl">${glance.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>${ageTexts.length ? `<p class="more">Mittlerer Lohn der Berufsgruppe nach Alter: ${esc(ageTexts.join(" · "))}.</p>` : ""}${wageLines.length || medianText ? `<p class="more">${wageLines.length ? "Lehrlingslohn: Empfehlung der Berufsverbände (berufsberatung.ch), der tatsächliche Lohn hängt von Region und Betrieb ab. " : ""}${medianText ? "Lohn im Beruf: Zahlen für die ganze Berufsgruppe, Bundesamt für Statistik, Lohnstrukturerhebung 2024." : ""}</p>` : ""}</section>` : ""}
   ${regionHtml}
@@ -691,11 +697,11 @@ function renderProfession(p: Row, slug: string, schools: Link[], ctx: Ctx, langs
 }
 
 // --------------------------------------------------------------------------
-// Profession page in Ukrainian and English (/uk/beruf/<slug>/, /en/beruf/<slug>/)
+// Profession page in Ukrainian, English, French and Italian (/uk/beruf/<slug>/, /en/beruf/<slug>/)
 // --------------------------------------------------------------------------
 
-type PLang = "uk" | "en";
-const PROF_LANGS: PLang[] = ["uk", "en"];
+type PLang = keyof typeof LANGUAGE_LABEL;
+const PROF_LANGS = Object.keys(LANGUAGE_LABEL) as PLang[];
 
 /** A translated profession page is built only when the row has its own title and description in that language. */
 function profLangReady(p: Row, lang: PLang): boolean {
@@ -709,6 +715,7 @@ function profAlternates(slug: string, langs: PLang[]): { lang: string; href: str
 }
 
 const PL = {
+  ...careers,
   uk: {
     careers: "Професії",
     types: { apprenticeship_efz: "Професійне навчання EFZ", apprenticeship_eba: "Професійне навчання EBA", fachausweis: "Федеральний сертифікат (Fachausweis)", diplom: "Федеральний диплом", hf_diploma: "Вища фахова школа HF", fh_bachelor: "Університет прикладних наук (бакалавр)", university: "Університет / ETH" } as Record<string, string>,
@@ -808,6 +815,7 @@ const PL = {
 };
 
 const PROF_HUB: Record<PLang, { title: string; h1: string; lead: (n: number) => string; groups: Record<string, string> }> = {
+  ...careerHubs,
   uk: {
     title: "Професії у Швейцарії українською | Inspirella",
     h1: "Професії у Швейцарії",
@@ -838,7 +846,7 @@ function renderProfessionL(lang: PLang, p: Row, slug: string, schools: Link[], c
   const bench = group?.total;
 
   const short = f("short_description") || f("summary") || f("description");
-  const tasks = [f("role_summary"), f("description"), f("long_description")].find(t => t && !sameText(t, short));
+  const tasks = [f("long_description"), f("description"), f("role_summary")].find(t => t && !sameText(t, short));
   const daily = f("daily_work_context");
   const detail = ([
     [L.tasks, tasks],
@@ -877,7 +885,7 @@ function renderProfessionL(lang: PLang, p: Row, slug: string, schools: Link[], c
 
   const guidance = safeUrl(details?.source_url) || safeUrl(facts?.source_url) || safeUrl(p.official_guidance_url) || "https://www.berufsberatung.ch/";
   const specific = guidance !== "https://www.berufsberatung.ch/" && guidance !== "https://www.berufsberatung.ch";
-  const checked = isoDate(details?.retrieved_at) || isoDate(p.last_verified_at) || ctx.today;
+  const checked = isoDate(details?.retrieved_at) || isoDate(p.last_verified_at) || (lang === "fr" || lang === "it" ? "" : ctx.today);
 
   // related careers: only those that have a page in this language, else the German page
   const relatedCodes = [...(Array.isArray(details?.similar_codes) ? details!.similar_codes : [])];
@@ -922,7 +930,7 @@ function renderProfessionL(lang: PLang, p: Row, slug: string, schools: Link[], c
 
   const chips = (h: string, list: string[]) => (list.length ? `<section class="card"><h2>${esc(h)}</h2><ul class="chips">${list.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : "");
   const others = langs.filter(l => l !== lang);
-  const langLinks = [`<a href="/beruf/${slug}/" hreflang="de" lang="de">${esc(L.deVersion)}</a>`, ...others.map(l => `<a href="/${l}/beruf/${slug}/" hreflang="${l}" lang="${l}">${l === "uk" ? "Українською" : "In English"}</a>`)].join(" · ");
+  const langLinks = [`<a href="/beruf/${slug}/" hreflang="de" lang="de">${esc(L.deVersion)}</a>`, ...others.map(l => `<a href="/${l}/beruf/${slug}/" hreflang="${l}" lang="${l}">${LANGUAGE_LABEL[l]}</a>`)].join(" · ");
 
   const main = `  <div class="crumbs"><a href="/">Inspirella</a> › <a href="/${lang}/beruf/">${esc(L.careers)}</a> › ${esc(title)}</div>
   <header class="hero">
@@ -941,7 +949,7 @@ function renderProfessionL(lang: PLang, p: Row, slug: string, schools: Link[], c
       ${progression ? `<section class="card"><h2>${esc(L.onward)}</h2><p style="margin:0">${esc(progression)}</p></section>` : ""}
     </div>
     <aside>
-      ${linkListSection(L.schools, schools, 100, L.more)}
+      ${linkListSection(L.schools, schools.map(s => ({ ...s, href: s.href?.startsWith("/institution/") ? "/" + lang + s.href : s.href })), 100, L.more)}
       ${linkListSection(L.related, related, 10, L.more)}
     </aside>
   </div>
@@ -1074,7 +1082,7 @@ function renderInstitution(i: Row, slug: string, professions: Link[], programs: 
     <h1>${esc(title)}</h1>
     ${short ? `<p class="lead">${esc(short)}</p>` : ""}
     <div class="cta-row"><a class="btn btn-primary" href="/karte/">Auf der Karte erkunden →</a>${website ? `<a class="btn btn-sec" href="${esc(website)}" rel="noopener">Offizielle Website</a>` : ""}</div>
-    ${langs.length ? `<p class="more" style="margin-top:10px">${langs.map(l => `<a href="/${l}/institution/${slug}/" hreflang="${l}" lang="${l}">${l === "uk" ? "Українською" : "In English"}</a>`).join(" · ")}</p>` : ""}
+    ${langs.length ? `<p class="more" style="margin-top:10px">${langs.map(l => `<a href="/${l}/institution/${slug}/" hreflang="${l}" lang="${l}">${LANGUAGE_LABEL[l]}</a>`).join(" · ")}</p>` : ""}
   </header>
   ${factsHtml(facts)}
   <div class="grid">
@@ -1098,7 +1106,7 @@ function renderInstitution(i: Row, slug: string, professions: Link[], programs: 
 }
 
 // --------------------------------------------------------------------------
-// School page in Ukrainian and English (/uk/institution/<slug>/, /en/institution/<slug>/)
+// School page in Ukrainian, English, French and Italian (/uk/institution/<slug>/, /en/institution/<slug>/)
 // --------------------------------------------------------------------------
 
 function instLangReady(i: Row, lang: PLang): boolean {
@@ -1106,6 +1114,7 @@ function instLangReady(i: Row, lang: PLang): boolean {
 }
 
 const IL = {
+  ...schoolCopy,
   uk: {
     schools: "Школи",
     types: { federal_institute_of_technology: "Федеральна технічна вища школа", teacher_education: "Педагогічний університет", university: "Університет", university_of_applied_sciences: "Університет прикладних наук", fachmittelschule: "Фахова середня школа (FMS)", gymnasium: "Гімназія", international_school: "Міжнародна школа", private_school: "Приватна школа", continuing_education_center: "Центр подальшого навчання", vocational_school: "Професійна школа" } as Record<string, string>,
@@ -1175,7 +1184,7 @@ const IL = {
 function renderInstitutionL(lang: PLang, i: Row, slug: string, professions: Link[], programCount: number, langs: PLang[]): { html: string; indexable: boolean } {
   const L = IL[lang];
   const f = (base: string) => txt(i[`${base}_${lang}`]);
-  const title = txt(i.title_de) || txt(i.name) || slug; // school names stay in their original language
+  const title = f("title") || txt(i.name) || txt(i.title_de) || slug;
   const url = `${SITE}/${lang}/institution/${slug}/`;
   const abbreviation = txt(i.abbreviation);
   const aliases = (txt(i.search_aliases) ?? "").split(";").map(a => a.trim()).filter(Boolean);
@@ -1183,7 +1192,7 @@ function renderInstitutionL(lang: PLang, i: Row, slug: string, professions: Link
   const titleWithAbbr = hasAbbr ? `${title} (${abbreviation})` : title;
 
   const short = f("short_description") || f("summary") || f("overview") || f("description");
-  const overview = f("overview") || f("description");
+  const overview = [f("overview"), f("description")].find(t => t && !sameText(t, short));
   const detail = ([
     [L.overview, overview && overview !== short ? overview : undefined],
     [L.profile, f("institution_profile")],
@@ -1199,7 +1208,7 @@ function renderInstitutionL(lang: PLang, i: Row, slug: string, professions: Link
   const typeLabel = L.types[i.institution_subgroup as string];
   const city = txt(i.city);
   const canton = txt(i.canton)?.toUpperCase();
-  const cantonName = canton ? CANTON_NAMES[canton] : undefined;
+  const cantonName = canton ? CANTON_NAMES_I18N[lang][canton] : undefined;
   const address = txt(i.formatted_address)?.replace(/,\s*Switzerland$/i, "");
   const website = safeUrl(i.official_homepage_url) || safeUrl(i.website_url);
   const verified = isoDate(i.last_verified_at);
@@ -1228,9 +1237,9 @@ function renderInstitutionL(lang: PLang, i: Row, slug: string, professions: Link
     }
   ];
   const others = langs.filter(l => l !== lang);
-  const langLinks = [`<a href="/institution/${slug}/" hreflang="de" lang="de">${esc(L.deVersion)}</a>`, ...others.map(l => `<a href="/${l}/institution/${slug}/" hreflang="${l}" lang="${l}">${l === "uk" ? "Українською" : "In English"}</a>`)].join(" · ");
+  const langLinks = [`<a href="/institution/${slug}/" hreflang="de" lang="de">${esc(L.deVersion)}</a>`, ...others.map(l => `<a href="/${l}/institution/${slug}/" hreflang="${l}" lang="${l}">${LANGUAGE_LABEL[l]}</a>`)].join(" · ");
 
-  const main = `  <div class="crumbs"><a href="/">Inspirella</a> › <a href="/schulen/">${esc(L.schools)}</a> › ${esc(title)}</div>
+  const main = `  <div class="crumbs"><a href="/">Inspirella</a> › <a href="/${lang}/institution/">${esc(L.schools)}</a> › ${esc(title)}</div>
   <header class="hero">
     <div class="badges">${typeLabel ? `<span class="badge">${esc(typeLabel)}</span>` : ""}${cantonName ? `<span class="badge warm">${esc(L.canton(cantonName))}</span>` : ""}</div>
     <h1>${esc(title)}</h1>
@@ -1527,7 +1536,8 @@ const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July
 
 type SLang = "de" | "en" | "uk";
 
-const CANTON_NAMES_I18N: Record<"en" | "uk", Record<string, string>> = {
+const CANTON_NAMES_I18N: Record<PLang, Record<string, string>> = {
+  ...cantons,
   en: { AG: "Aargau", AI: "Appenzell Innerrhoden", AR: "Appenzell Ausserrhoden", BE: "Bern", BL: "Basel-Landschaft", BS: "Basel-Stadt", FR: "Fribourg", GE: "Geneva", GL: "Glarus", GR: "Graubünden", JU: "Jura", LU: "Lucerne", NE: "Neuchâtel", NW: "Nidwalden", OW: "Obwalden", SG: "St. Gallen", SH: "Schaffhausen", SO: "Solothurn", SZ: "Schwyz", TG: "Thurgau", TI: "Ticino", UR: "Uri", VD: "Vaud", VS: "Valais", ZG: "Zug", ZH: "Zurich" },
   uk: { AG: "Аргау", AI: "Аппенцелль-Іннерроден", AR: "Аппенцелль-Ауссерроден", BE: "Берн", BL: "Базель-Ландшафт", BS: "Базель-Штадт", FR: "Фрібур", GE: "Женева", GL: "Гларус", GR: "Граубюнден", JU: "Юра", LU: "Люцерн", NE: "Невшатель", NW: "Нідвальден", OW: "Обвальден", SG: "Санкт-Галлен", SH: "Шаффгаузен", SO: "Золотурн", SZ: "Швіц", TG: "Тургау", TI: "Тічино", UR: "Урі", VD: "Во", VS: "Вале", ZG: "Цуг", ZH: "Цюрих" }
 };
@@ -3179,8 +3189,9 @@ async function main() {
   const stats = { translatedInst: 0, translated: 0, professions: 0, professionsNoindex: 0, institutions: 0, institutionsNoindex: 0, skipped: 0 };
   const lastmodOf = (row: Row) => (typeof row.updated_at === "string" ? row.updated_at.slice(0, 10) : undefined);
 
+  const translatedSchools: Record<PLang, Link[]> = { uk: [], en: [], fr: [], it: [] };
   const profLPage = new Map<string, Link>();
-  const translatedProfs: Record<PLang, (Link & { type: string })[]> = { uk: [], en: [] };
+  const translatedProfs: Record<PLang, (Link & { type: string })[]> = { uk: [], en: [], fr: [], it: [] };
   const indexableProfs: Link[] = [];
   const indexableByType = new Map<string, Link[]>();
   const indexableByCategory = new Map<string, Link[]>();
@@ -3193,12 +3204,12 @@ async function main() {
     }
     const profSchools = (schoolsByProfession.get(String(p.id)) ?? []).sort(byTitle);
     const { html, indexable, lastmod } = renderProfession(p, slug, profSchools, ctx);
-    // Ukrainian and English pages where the row is translated; the German page links to them only when it is indexable too
-    const langs = indexable ? PROF_LANGS.filter(l => profLangReady(p, l)) : [];
-    const shownLangs = langs.filter(l => renderProfessionL(l, p, slug, profSchools, ctx, langs).indexable);
+    // Short translations remain accessible. Keep the existing indexability threshold for search engines.
+    const shownLangs = PROF_LANGS.filter(l => profLangReady(p, l));
     for (const l of shownLangs) {
-      await writePage([l, "beruf", slug], renderProfessionL(l, p, slug, profSchools, ctx, shownLangs).html);
-      urls.push({ loc: `${SITE}/${l}/beruf/${slug}/`, lastmod: lastmod || today });
+      const page = renderProfessionL(l, p, slug, profSchools, ctx, shownLangs);
+      await writePage([l, "beruf", slug], page.html);
+      if (indexable && page.indexable) urls.push({ loc: `${SITE}/${l}/beruf/${slug}/`, lastmod: lastmod || today });
       stats.translated++;
       profLPage.set(`${String(p.id)}|${l}`, { title: txt(p[`title_${l}`])!, href: `/${l}/beruf/${slug}/` });
       translatedProfs[l].push({ title: txt(p[`title_${l}`])!, href: `/${l}/beruf/${slug}/`, type: String(p.profession_type || "other") });
@@ -3228,14 +3239,15 @@ async function main() {
     instTaken.add(slug);
     const instProgs = programsByInstitution.get(String(i.id)) ?? [];
     const { html, indexable, lastmod } = renderInstitution(i, slug, (professionsByInstitution.get(String(i.id)) ?? []).sort(byTitle), instProgs);
-    // Ukrainian and English versions; their career lists link to the translated career pages only
-    const iLangs = indexable ? PROF_LANGS.filter(l => instLangReady(i, l)) : [];
+    // The localised school lists link only to careers with a translated page.
+    const iShown = PROF_LANGS.filter(l => instLangReady(i, l));
     const progCount = instProgs.filter(p => p.is_active !== false && safeUrl(p.official_url) && p.level !== "weiterbildung_overview").length;
     const profsIn = (l: PLang) => (profIdsByInstitution.get(String(i.id)) ?? []).map(pid => profLPage.get(`${pid}|${l}`)).filter((x): x is Link => !!x).sort((a, b) => a.title.localeCompare(b.title, l));
-    const iShown = iLangs.filter(l => renderInstitutionL(l, i, slug, profsIn(l), progCount, iLangs).indexable);
     for (const l of iShown) {
-      await writePage([l, "institution", slug], renderInstitutionL(l, i, slug, profsIn(l), progCount, iShown).html);
-      urls.push({ loc: `${SITE}/${l}/institution/${slug}/`, lastmod: lastmod || today });
+      const page = renderInstitutionL(l, i, slug, profsIn(l), progCount, iShown);
+      await writePage([l, "institution", slug], page.html);
+      if (indexable && page.indexable) urls.push({ loc: `${SITE}/${l}/institution/${slug}/`, lastmod: lastmod || today });
+      translatedSchools[l].push({ title: txt(i[`title_${l}`]) || txt(i.name) || slug, href: `/${l}/institution/${slug}/`, canton: txt(i.canton)?.toUpperCase() });
       stats.translatedInst++;
     }
     await writePage(["institution", slug], iShown.length ? renderInstitution(i, slug, (professionsByInstitution.get(String(i.id)) ?? []).sort(byTitle), instProgs, iShown).html : html);
@@ -3309,6 +3321,7 @@ async function main() {
     : "";
   await writePage(["berufe"], renderHub({
     path: "/berufe/",
+    alternates: [{ lang: "de", href: SITE + "/berufe/" }, ...PROF_LANGS.filter(l => translatedProfs[l].length).map(l => ({ lang: l, href: SITE + "/" + l + "/beruf/" })), { lang: "x-default", href: SITE + "/berufe/" }],
     title: "Alle Berufe in der Schweiz von A bis Z",
     h1: "Alle Berufe in der Schweiz von A bis Z",
     lead: `${indexableProfs.length} Berufe und Ausbildungen mit Dauer, Lohn und Schulen: Lehre (EFZ, EBA), Höhere Berufsbildung, Fachhochschule und Universität.`,
@@ -3341,9 +3354,30 @@ async function main() {
     }));
     urls.push({ loc: `${SITE}/berufe/bereich/${h.slug}/`, lastmod: today });
   }
+  const schoolAlternates = [
+    { lang: "de", href: SITE + "/schulen/" },
+    ...PROF_LANGS.filter(l => translatedSchools[l].length).map(l => ({ lang: l, href: SITE + "/" + l + "/institution/" })),
+    { lang: "x-default", href: SITE + "/schulen/" }
+  ];
+  for (const l of PROF_LANGS) {
+    const list = translatedSchools[l];
+    if (!list.length) continue;
+    const names = CANTON_NAMES_I18N[l];
+    const h1 = { fr: "Écoles et hautes écoles en Suisse", it: "Scuole e scuole universitarie in Svizzera", uk: "Школи та виші Швейцарії", en: "Schools and higher education in Switzerland" }[l];
+    const lead = { fr: "Établissements par canton", it: "Istituti per cantone", uk: "Навчальні заклади за кантонами", en: "Institutions by canton" }[l] + " · " + list.length;
+    const groups = [...new Set(list.map(s => s.canton || ""))].sort((a,b) => (names[a] || a).localeCompare(names[b] || b, l));
+    const body = groups.map(c => {
+      const items = list.filter(s => (s.canton || "") === c).sort((a,b) => a.title.localeCompare(b.title, l));
+      return `<section class="card"><h2>${esc(names[c] || c || IL[l].schools)} <small>(${items.length})</small></h2><ul class="cols">${items.map(s => `<li><a href="${esc(s.href!)}">${esc(s.title)}</a></li>`).join("")}</ul></section>`;
+    }).join("\n");
+    const route = "/" + l + "/institution/";
+    await writePage([l, "institution"], renderHub({ path: route, title: h1, h1, lead, description: h1 + ". " + lead, crumbs: [["Inspirella", "/"], [IL[l].schools]], body, lang: l, nav: PL[l].nav, alternates: schoolAlternates }));
+    urls.push({ loc: SITE + route, lastmod: today });
+  }
   const cantonsPresent = [...new Set(indexableSchools.map(s => s.cantonCode).filter((c): c is string => !!c && !!CANTON_NAMES[c]))].sort((a, b) => CANTON_NAMES[a].localeCompare(CANTON_NAMES[b], "de"));
   await writePage(["schulen"], renderHub({
     path: "/schulen/",
+    alternates: schoolAlternates,
     title: "Alle Schulen und Hochschulen der Schweiz",
     h1: "Alle Schulen und Hochschulen der Schweiz",
     lead: `${indexableSchools.length} Gymnasien, Berufsfachschulen, Fachhochschulen und Universitäten, nach Kanton geordnet.`,

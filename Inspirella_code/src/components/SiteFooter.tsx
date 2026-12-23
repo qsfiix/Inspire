@@ -1,3 +1,4 @@
+import { careerPath } from "../features/home/careerPath";
 import type { LanguageCode } from "../types";
 import { HOME_COPY } from "../features/home/homeCopy";
 import { FOOT_CONTOURS } from "../features/home/contours";
@@ -21,8 +22,8 @@ export default function SiteFooter({ language, onLanguageChange }: { language: L
         <div>
           <h4>{c.footer.explore}</h4>
           <ul>
-            <li><a href="/berufe/">{c.nav.professions}</a></li>
-            <li><a href="/schulen/">{c.nav.schools}</a></li>
+            <li><a href={careerPath(language)}>{c.nav.professions}</a></li>
+            <li><a href={language === "de" ? "/schulen/" : "/" + language + "/institution/"}>{c.nav.schools}</a></li>
             {(() => {
               const sys = c.topics.find(t => /system|bildungssystem|systema/.test(t[1])) ?? ["Bildungssystem", "/bildungssystem/"];
               return <li><a href={sys[1]}>{sys[0]}</a></li>;

@@ -1,3 +1,4 @@
+import { careerPath } from "./careerPath";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { LanguageCode } from "../../types";
 import { fetchSupabaseConfig, getSupabase } from "../../supabaseClient";
@@ -53,7 +54,7 @@ export default function HomeSearch({ copy, topics, language }: { copy: HomeCopy[
     for (const r of rows) {
       const local = (r[titleKey] as string | null) || r.title_de || "";
       if (fold(local).includes(needle) || fold(r.title_de ?? "").includes(needle)) {
-        prof.push({ title: local, href: `/beruf/${r.page_slug}/`, kind: "beruf" });
+        prof.push({ title: local, href: careerPath(language, r.page_slug), kind: "beruf" });
         if (prof.length >= 6) break;
       }
     }
@@ -65,7 +66,7 @@ export default function HomeSearch({ copy, topics, language }: { copy: HomeCopy[
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (hits[active]) go(hits[active].href);
-    else go("/berufe/");
+    else go(careerPath(language));
   };
 
   return (
@@ -93,8 +94,8 @@ export default function HomeSearch({ copy, topics, language }: { copy: HomeCopy[
               </a>
             </li>
           ))}
-          {hits.length === 0 && <li className="none"><a href="/berufe/">{copy.noResults}</a></li>}
-          {hits.length > 0 && <li className="all"><a href="/berufe/">{copy.allProfessions}</a></li>}
+          {hits.length === 0 && <li className="none"><a href={careerPath(language)}>{copy.noResults}</a></li>}
+          {hits.length > 0 && <li className="all"><a href={careerPath(language)}>{copy.allProfessions}</a></li>}
         </ul>
       )}
     </form>

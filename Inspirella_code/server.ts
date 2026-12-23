@@ -303,6 +303,8 @@ async function startServer() {
             p.includes("/dist/institution/") ||
             p.includes("/dist/ueber-inspirella/") ||
             p.includes("/dist/bildungssystem/") ||
+            p.includes("/dist/fr/") ||
+            p.includes("/dist/it/") ||
             p.includes("/dist/en/") ||
             p.includes("/dist/uk/") ||
             p.includes("/dist/impressum/") ||
@@ -314,6 +316,16 @@ async function startServer() {
         }
       })
     );
+    // Static pages below the publication threshold have no local version.
+    // Redirect only when the corresponding original actually exists.
+    app.get(/^\/(en|uk|fr|it)\/(beruf|institution)\/([a-z0-9][a-z0-9-]*)\/?$/, (req, res, next) => {
+      const original = "/" + req.params[1] + "/" + req.params[2] + "/";
+      const destination = movedPages[original] || original;
+      fs.access(path.join(distPath, destination, "index.html"), err => {
+        if (err) return next();
+        res.redirect(302, destination);
+      });
+    });
     // A file address with a stray trailing slash (/llms.txt/, /sitemap.xml/) used to
     // fall through to the app shell. Send it to the real file instead.
     app.get(/^\/(.+\.[a-z0-9]{2,5})\/+$/i, (req, res) => {
