@@ -98,7 +98,7 @@ html[data-theme="alpen"] .alp-nav .alp-brand { color: #4f1d7c; }
 .alp-nav .burger { display: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(30, 23, 48, .18); background: rgba(255, 255, 255, .55); color: var(--ink); cursor: pointer; align-items: center; justify-content: center; }
 .alp-nav .burger .i { width: 22px; height: 22px; }
 @media (max-width: 1080px) { .alp-nav .links, .alp-nav .login { display: none; } .alp-nav .burger { display: inline-flex; } .alp-nav .langwrap { margin-left: auto; } }
-@media (max-width: 640px) { .alp-nav .langwrap, .alp-nav .themebtn { display: none; } .alp-nav .alp-in { gap: 10px; } .alp-nav .alp-btn.sm { margin-left: auto; padding: 0 12px; font-size: 14px; min-height: 40px; } }
+@media (max-width: 640px) { .alp-nav .langwrap, .alp-nav .themebtn { display: none; } .alp-nav .alp-in { gap: 10px; } .alp-nav .burger { margin-left: auto; } .alp-nav .alp-btn.sm + .burger { margin-left: 0; } .alp-nav .alp-btn.sm { margin-left: auto; padding: 0 12px; font-size: 14px; min-height: 40px; } }
 @media (max-width: 370px) { .alp-nav .alp-brand { font-size: 0; gap: 0; } }
 .alp-sheet { position: fixed; inset: 0; z-index: 60; background: rgba(27, 13, 48, .4); opacity: 0; pointer-events: none; transition: opacity .25s; }
 .alp-sheet.open { opacity: 1; pointer-events: auto; }
@@ -136,6 +136,10 @@ html[data-theme="alpen"] .alp-nav .alp-brand { color: #4f1d7c; }
   .alp-hero .sub { margin: 18px 0 22px; }
   .alp-examples a:nth-of-type(n+3), .alp-assure span:nth-child(n+2) { display: none; }
 }
+
+.alp-start { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 18px; }
+.alp-start .alp-btn { min-height: 56px; padding: 16px 26px; font-size: 18px; }
+.alp-start span { font-size: 15px; font-weight: 600; color: var(--ink-2); }
 
 .alp-search { position: relative; display: flex; align-items: center; gap: 8px; max-width: 600px; background: #fff; border: 1px solid rgba(74, 35, 119, .14); border-radius: 18px; padding: 7px 7px 7px 18px; box-shadow: 0 2px 4px rgba(30, 23, 48, .05), 0 22px 44px -26px rgba(74, 35, 119, .6); transition: box-shadow .3s var(--out), border-color .3s; }
 .alp-search:focus-within { border-color: var(--plum); box-shadow: 0 0 0 4px rgba(74, 35, 119, .12), 0 22px 44px -26px rgba(74, 35, 119, .6); }

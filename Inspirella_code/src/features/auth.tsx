@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { LanguageCode } from "../types";
 import { DataRepository } from "../data/Repository";
 import { motion, AnimatePresence } from "motion/react";
@@ -511,8 +511,24 @@ function OnboardingChoice({
 export function OnboardingView({ t, currentLanguage = "en", isDark, submitOnboarding, initialProfile }: any) {
   const c = getOnboardingCopy(currentLanguage);
   const [step, setStep] = useState(0);
+  // the data for the route loads while the questions are answered
+  useEffect(() => { DataRepository.preloadRouteData(); }, []);
   // funnel statistics: the questions were opened (no answers are sent)
   useEffect(() => { track("onboarding_start", { lang: String(currentLanguage) }); }, []);
+
+  // which question people reach: shows where they leave (the number only, never an answer)
+  const furthest = useRef(0);
+  const shownStep = useRef(0);
+  useEffect(() => {
+    // the next question starts at its title, also after a long list of answers on a phone
+    if (shownStep.current !== step) window.scrollTo({ top: 0 });
+    shownStep.current = step;
+  }, [step]);
+  useEffect(() => {
+    if (step <= furthest.current) return;
+    furthest.current = step;
+    track("onboarding_step", { step: String(step + 1), lang: String(currentLanguage) });
+  }, [step]);
 
   // Existing answers (unchanged data model).
   const [onboardInterests, setOnboardInterests] = useState<string[]>(initialProfile?.interests ?? []);

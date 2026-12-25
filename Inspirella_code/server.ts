@@ -5,6 +5,7 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import fs from "fs";
 import { TAB_PATHS, PROTECTED_TABS } from "./src/lib/routes";
+import { shortLinkTarget } from "./src/lib/shortLinks";
 import { renderOgImage } from "./ogImage";
 
 dotenv.config();
@@ -252,6 +253,14 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   console.error("Unhandled request error:", err);
   const status = typeof err?.status === "number" ? err.status : 500;
   res.status(status).json({ error: "request_error", message: "The request could not be processed." });
+});
+
+// Short links for social profiles and videos (inspirella.ch/tt): temporary redirects, never cached, so every click counts.
+app.get(/^\/(start|tt|ig|yt|fb)\/?$/i, (req, res, next) => {
+  const at = req.originalUrl.indexOf("?");
+  const target = shortLinkTarget(req.path, at >= 0 ? req.originalUrl.slice(at) : "");
+  if (!target) return next();
+  res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }).redirect(302, target);
 });
 
 // Serve Vite in dev or static in prod

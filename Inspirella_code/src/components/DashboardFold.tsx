@@ -52,16 +52,17 @@ interface FoldProps {
   children: ReactNode;
 }
 
-/** Collapsed by default; the content stays mounted so its own state is not lost when folded. */
+/** Collapsed by default. The content (and the large tables it needs) loads on first opening and then stays mounted. */
 export function DashboardFold({ language, isDark, children }: FoldProps) {
   const ui = UI[language] ?? UI.en;
   const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(false);
   return (
     <section className="space-y-4">
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
+        onClick={() => { setOpened(true); setOpen(o => !o); }}
         className={`card-premium flex w-full items-center justify-between gap-3 p-4 text-left cursor-pointer`}
       >
         <span>
@@ -70,7 +71,7 @@ export function DashboardFold({ language, isDark, children }: FoldProps) {
         </span>
         <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${open ? "rotate-180" : ""} text-ink`} />
       </button>
-      <div className={open ? "space-y-8" : "hidden"}>{children}</div>
+      <div className={open ? "space-y-8" : "hidden"}>{opened && children}</div>
     </section>
   );
 }

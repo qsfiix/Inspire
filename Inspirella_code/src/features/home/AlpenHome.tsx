@@ -167,6 +167,10 @@ export default function AlpenHome({ language, onTab, onStartGuest }: Props) {
           <div className="alp-copy">
             <h1 lang={language}>{heroA} <span className="l2">{heroBText}<span className="dot">.</span></span></h1>
             <p className="sub">{c.hero.sub}</p>
+            <div className="alp-start">
+              <a className="alp-btn coral" href="/onboarding/" onClick={linkTo("#start-guest")}>{c.hero.start}<Arrow /></a>
+              <span>{c.hero.startHint}</span>
+            </div>
             <HomeSearch copy={c.hero} topics={c.topics} language={language} />
             <div className="alp-examples"><span>{c.hero.examplesLabel}</span>{c.hero.examples.map(([label, href]) => <a key={href} href={href.startsWith("/beruf/") ? careerPath(language, href.split("/")[2]) : href}>{label}</a>)}</div>
             <HeroStats language={language} />

@@ -24,7 +24,7 @@
     } catch (e) { /* ignore */ }
     if (!TEXTS[l]) {
       var langs = navigator.languages || [navigator.language || ""];
-      for (var i = 0; i < langs.length; i++) { if (String(langs[i]).slice(0, 2).toLowerCase() === "uk") { l = "uk"; break; } }
+      for (var i = 0; i < langs.length; i++) { var two = String(langs[i]).slice(0, 2).toLowerCase(); if (TEXTS[two]) { l = two; break; } }
     }
     if (!TEXTS[l]) l = (document.documentElement.lang || "de").slice(0, 2).toLowerCase();
     return TEXTS[l] ? l : "de";

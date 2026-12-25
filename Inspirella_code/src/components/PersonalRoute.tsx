@@ -278,7 +278,7 @@ export default function PersonalRoute({ userProfile, language, isDark, onRefine,
 
   useEffect(() => {
     let active = true;
-    DataRepository.getProfessions()
+    DataRepository.getProfessionsLite()
       .then(list => active && setProfessions(list))
       .catch(() => undefined);
     return () => {
@@ -354,7 +354,8 @@ export default function PersonalRoute({ userProfile, language, isDark, onRefine,
 
   useEffect(() => {
     let active = true;
-    Promise.all([DataRepository.getLearningPaths(), DataRepository.getRouteBackground()])
+    DataRepository.getRouteBackground()
+      .then(async bg => [await DataRepository.getLearningPaths([bg?.targetProfessionId]), bg] as const)
       .then(([paths, bg]) => {
         if (!active) return;
         setTemplates(paths);
@@ -364,7 +365,7 @@ export default function PersonalRoute({ userProfile, language, isDark, onRefine,
     return () => {
       active = false;
     };
-  }, [userProfile]);
+  }, [userProfile, route?.targetProfessionId]);
 
   const personal: PersonalRouteModel | null = useMemo(
     () => (templates ? buildPersonalRoute(route, userProfile, templates, new Date(), chosenProf?.professionType) : null),

@@ -22,6 +22,7 @@ export interface HomeCopy {
     sub: string; searchLabel: string; searchPlaceholder: string; searchButton: string;
     examplesLabel: string; examples: [string, string][]; assure: [string, string, string];
     noResults: string; allProfessions: string; topicLabel: string;
+    start: string; startHint: string;
   };
   topics: [string, string][];
   who: { title: string; items: { title: string; desc: string; href: string }[]; uk: string };
@@ -156,7 +157,8 @@ const de: HomeCopy = {
     examplesLabel: "Zum Beispiel:",
     examples: [["Informatiker/in EFZ", "/beruf/informatiker-in-efz/"], ["Passerelle", "/passerelle/"], ["Zulassung nach Kanton", "/zulassung/"], ["Lehrlingslöhne", "/lehrlingsloehne/"]],
     assure: ["Kostenlos und ohne Werbung", "Ohne Anmeldung nutzbar", "Daten von SDBB, BFS, swissuniversities · Stand November 2026"],
-    noResults: "Nichts gefunden. Alle Berufe ansehen", allProfessions: "Alle Berufe ansehen", topicLabel: "Thema"
+    noResults: "Nichts gefunden. Alle Berufe ansehen", allProfessions: "Alle Berufe ansehen", topicLabel: "Thema",
+    start: "Dein Weg in 6 Fragen", startHint: "Kostenlos, ohne Konto"
   },
   topics: [["Passerelle", "/passerelle/"], ["Zulassung nach Kanton", "/zulassung/"], ["Lehrlingslöhne", "/lehrlingsloehne/"], ["Brückenangebote", "/brueckenangebote/"], ["Berufsabschluss für Erwachsene", "/berufsabschluss-fuer-erwachsene/"], ["Schutzstatus S", "/status-s/"], ["Bildungssystem Schweiz", "/bildungssystem/"], ["Schulen nach Kanton", "/schulen/"], ["EFZ oder EBA", "/efz-oder-eba/"], ["HF oder FH", "/hf-oder-fh/"]],
   who: {
@@ -254,7 +256,8 @@ const en: HomeCopy = {
     examplesLabel: "For example:",
     examples: [["IT specialist EFZ", "/beruf/informatiker-in-efz/"], ["Passerelle", "/passerelle/"], ["Admission by canton", "/zulassung/"], ["Apprentice pay", "/lehrlingsloehne/"]],
     assure: ["Free and ad-free", "No account needed", "Data from SDBB, FSO, swissuniversities · as of November 2026"],
-    noResults: "Nothing found. See all careers", allProfessions: "See all careers", topicLabel: "Topic"
+    noResults: "Nothing found. See all careers", allProfessions: "See all careers", topicLabel: "Topic",
+    start: "Your path in 6 questions", startHint: "Free, no account"
   },
   topics: [["Passerelle", "/passerelle/"], ["Admission by canton", "/zulassung/"], ["Apprentice pay", "/lehrlingsloehne/"], ["Bridge programmes", "/brueckenangebote/"], ["Vocational qualification for adults", "/berufsabschluss-fuer-erwachsene/"], ["Protection status S", "/status-s/"], ["Swiss education system", "/en/swiss-education-system/"], ["Schools by canton", "/schulen/"], ["EFZ or EBA", "/efz-oder-eba/"], ["HF or FH", "/hf-oder-fh/"]],
   who: {
@@ -352,7 +355,8 @@ const fr: HomeCopy = {
     examplesLabel: "Par exemple :",
     examples: [["Informaticien·ne CFC", "/beruf/informatiker-in-efz/"], ["Passerelle", "/passerelle/"], ["Admission par canton", "/zulassung/"], ["Salaires d'apprentissage", "/lehrlingsloehne/"]],
     assure: ["Gratuit et sans publicité", "Sans inscription", "Données SDBB, OFS, swissuniversities · novembre 2026"],
-    noResults: "Aucun résultat. Voir tous les métiers", allProfessions: "Voir tous les métiers", topicLabel: "Thème"
+    noResults: "Aucun résultat. Voir tous les métiers", allProfessions: "Voir tous les métiers", topicLabel: "Thème",
+    start: "Ta voie en 6 questions", startHint: "Gratuit, sans compte"
   },
   topics: [["Passerelle", "/passerelle/"], ["Admission par canton", "/zulassung/"], ["Salaires d'apprentissage", "/lehrlingsloehne/"], ["Solutions transitoires", "/brueckenangebote/"], ["Diplôme professionnel pour adultes", "/berufsabschluss-fuer-erwachsene/"], ["Statut de protection S", "/status-s/"], ["Système éducatif suisse", "/en/swiss-education-system/"], ["Écoles par canton", "/schulen/"], ["CFC ou AFP", "/efz-oder-eba/"], ["ES ou HES", "/hf-oder-fh/"]],
   who: {
@@ -450,7 +454,8 @@ const it: HomeCopy = {
     examplesLabel: "Per esempio:",
     examples: [["Informatico/a AFC", "/beruf/informatiker-in-efz/"], ["Passerelle", "/passerelle/"], ["Ammissione per cantone", "/zulassung/"], ["Salari di tirocinio", "/lehrlingsloehne/"]],
     assure: ["Gratuito e senza pubblicità", "Senza registrazione", "Dati SDBB, UST, swissuniversities · novembre 2026"],
-    noResults: "Nessun risultato. Vedi tutte le professioni", allProfessions: "Vedi tutte le professioni", topicLabel: "Tema"
+    noResults: "Nessun risultato. Vedi tutte le professioni", allProfessions: "Vedi tutte le professioni", topicLabel: "Tema",
+    start: "La tua strada in 6 domande", startHint: "Gratis, senza account"
   },
   topics: [["Passerelle", "/passerelle/"], ["Ammissione per cantone", "/zulassung/"], ["Salari di tirocinio", "/lehrlingsloehne/"], ["Offerte transitorie", "/brueckenangebote/"], ["Diploma professionale per adulti", "/berufsabschluss-fuer-erwachsene/"], ["Statuto di protezione S", "/status-s/"], ["Sistema formativo svizzero", "/en/swiss-education-system/"], ["Scuole per cantone", "/schulen/"], ["AFC o CFP", "/efz-oder-eba/"], ["SSS o SUP", "/hf-oder-fh/"]],
   who: {
@@ -548,7 +553,8 @@ const uk: HomeCopy = {
     examplesLabel: "Наприклад:",
     examples: [["Інформатик EFZ", "/beruf/informatiker-in-efz/"], ["Пасерель", "/passerelle/"], ["Вступ за кантонами", "/uk/pryjom/"], ["Зарплати учнів", "/lehrlingsloehne/"]],
     assure: ["Безкоштовно і без реклами", "Без реєстрації", "Дані SDBB, BFS, swissuniversities · листопад 2026"],
-    noResults: "Нічого не знайдено. Усі професії", allProfessions: "Усі професії", topicLabel: "Тема"
+    noResults: "Нічого не знайдено. Усі професії", allProfessions: "Усі професії", topicLabel: "Тема",
+    start: "Ваш шлях за 6 запитань", startHint: "Безкоштовно, без реєстрації"
   },
   topics: [["Пасерель", "/passerelle/"], ["Вступ за кантонами", "/uk/pryjom/"], ["Зарплати учнів", "/lehrlingsloehne/"], ["Перехідні програми", "/uk/perekhidni-prohramy/"], ["Диплом для дорослих", "/uk/diplom-dlia-doroslykh/"], ["Статус S", "/uk/status-s/"], ["Система освіти Швейцарії", "/uk/systema-osvity-shveitsarii/"], ["Школи за кантонами", "/schulen/"], ["EFZ чи EBA", "/efz-oder-eba/"], ["HF чи FH", "/hf-oder-fh/"]],
   who: {

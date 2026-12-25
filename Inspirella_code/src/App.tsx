@@ -78,6 +78,8 @@ export default function App() {
   // browser's back/forward buttons walk through the pages instead of leaving the site.
   const [activeTab, setActiveTab] = useState<string>(() => {
     const fromLocation = tabFromLocation();
+    // the six questions have their own address (short links from the social profiles lead there)
+    if (fromLocation === "onboarding") return fromLocation;
     return fromLocation && PUBLIC_TABS.includes(fromLocation) ? fromLocation : "home";
   });
   const isLoggedInRef = useRef(false);
@@ -140,16 +142,10 @@ export default function App() {
 
   const t = TRANSLATIONS[currentLanguage];
 
-  // The full resources table is ~1.9 MB and the home page does not show it: load it once the visitor leaves
-  // the home page, or after a long idle wait, instead of competing with the first paint.
+  // The resources table is large and only the catalogue shows it: load it when the catalogue opens.
   const [resourcesWanted, setResourcesWanted] = useState(false);
   useEffect(() => {
-    if (activeTab !== "home") {
-      setResourcesWanted(true);
-      return;
-    }
-    const timer = (window as any).setTimeout(() => setResourcesWanted(true), 12000);
-    return () => (window as any).clearTimeout(timer);
+    if (activeTab === "resources") setResourcesWanted(true);
   }, [activeTab]);
 
   // Fetch and sync resources from DataRepository
@@ -254,7 +250,7 @@ export default function App() {
       bootstrapped.current = true;
       if (!cachedProfile) {
         const here = tabFromLocation();
-        if (here && OPEN_TO_GUESTS.includes(here)) {
+        if (here && (OPEN_TO_GUESTS.includes(here) || here === "onboarding")) {
           // A shared link to the map or the catalogue opens right away: a guest session starts in the background
           // (nothing is sent anywhere), and the short questions can be answered later from the dashboard.
           const guestProfile = newGuestProfile();
@@ -390,6 +386,11 @@ export default function App() {
   });
 
   const handleBypassAuth = async () => {
+    // "Start" pressed by someone who already has a profile must never overwrite their answers.
+    if (userProfile) {
+      setActiveTab(userProfile.onboardingComplete ? "dashboard" : "onboarding");
+      return;
+    }
     // A guest starts with an empty profile and answers the same short questions as a new
     // account: recommendations must come from their answers, never from an assumed profile
     // (a 15-year-old used to land on a "tertiary student" dashboard they had never described).
@@ -442,6 +443,8 @@ export default function App() {
     const url = pathForTab(activeTab);
     if (replaceNextHistory.current) window.history.replaceState({ tab: activeTab }, "", url);
     else window.history.pushState({ tab: activeTab }, "", url);
+    // a new page starts at its top (back/forward keep the browser's own position: they return above)
+    window.scrollTo(0, 0);
     replaceNextHistory.current = false;
   }, [activeTab]);
 
@@ -601,7 +604,7 @@ export default function App() {
           )}
 
           {/* VIEW: Onboarding Questionnaire */}
-          {activeTab === "onboarding" && (
+          {activeTab === "onboarding" && userProfile && (
             <Suspense key="view-onboarding" fallback={null}><OnboardingView t={t} currentLanguage={currentLanguage} isDark={isDark} initialProfile={userProfile} submitOnboarding={async (interests: string[], goals: string[], stage: string, route?: RouteBackground) => {
               if (!userProfile) return;
               const completedProfile: UserProfile = {

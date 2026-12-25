@@ -5,31 +5,24 @@ import { EducationEngine, EngineRecommendation } from "./EducationEngine";
 
 type EngineData = [Profession[], Institution[], ResourceItem[]];
 
-// Dashboard, My Path, the advisor report and the route card all run the engine
-// at the same time. They share one fetch of the (large) catalog tables instead
-// of each downloading them again; the entry expires so edits still show up.
-const DATA_TTL_MS = 60_000;
-let dataCache: { at: number; promise: Promise<EngineData> } | null = null;
+/**
+ * "route" needs only the professions (the ladder of the dashboard); "full" also ranks schools and resources.
+ * The repository shares the downloads between all parts of the page.
+ */
+export type EngineScope = "route" | "full";
 
-function loadEngineData(): Promise<EngineData> {
-  const now = Date.now();
-  if (dataCache && now - dataCache.at < DATA_TTL_MS) return dataCache.promise;
-  const promise = Promise.all([
-    DataRepository.getProfessions(),
-    DataRepository.getInstitutions(),
-    DataRepository.getResources()
-  ]) as Promise<EngineData>;
-  dataCache = { at: now, promise };
-  promise.catch(() => {
-    if (dataCache?.promise === promise) dataCache = null;
-  });
-  return promise;
+function loadEngineData(scope: EngineScope): Promise<EngineData> {
+  return Promise.all([
+    DataRepository.getProfessionsLite(),
+    scope === "full" ? DataRepository.getInstitutions() : Promise.resolve([]),
+    scope === "full" ? DataRepository.getResources() : Promise.resolve([])
+  ]);
 }
 
 /** Fired by DataRepository.saveRouteBackground so every engine instance recomputes. */
 export const ROUTE_CHANGED_EVENT = "inspirella:route-changed";
 
-export function useEducationEngine(profile: UserProfile | null) {
+export function useEducationEngine(profile: UserProfile | null, scope: EngineScope = "full") {
   const [recommendation, setRecommendation] = useState<EngineRecommendation | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +48,7 @@ export function useEducationEngine(profile: UserProfile | null) {
         setLoading(true);
         // Load the core datasets required for analysis
         const [[professions, institutions, resources], route] = await Promise.all([
-          loadEngineData(),
+          loadEngineData(scope),
           DataRepository.getRouteBackground()
         ]);
 
@@ -88,7 +81,7 @@ export function useEducationEngine(profile: UserProfile | null) {
     return () => {
       active = false;
     };
-  }, [profile, routeVersion]); // Re-run if profile objectives/stage or the route answers change
+  }, [profile, routeVersion, scope]); // Re-run if profile objectives/stage or the route answers change
 
   return { recommendation, loading, error };
 }

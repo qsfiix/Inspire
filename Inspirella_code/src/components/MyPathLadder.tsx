@@ -81,6 +81,10 @@ const GOAL_NAMES: Record<LanguageCode, Record<string, string>> = {
   it: { gymnasium: "Liceo (maturità)", apprenticeship: "Apprendistato (AFC)", berufsmatura: "Maturità professionale", university_of_applied_sciences: "Scuola universitaria professionale", university: "Università o PF", higher_vocational: "Formazione professionale superiore", language_course: "Corso di lingua" },
   uk: { gymnasium: "Гімназія (Gymnasium, матура)", apprenticeship: "Професійне навчання з практикою (Lehre, диплом EFZ)", berufsmatura: "Професійна матура (Berufsmaturität)", university_of_applied_sciences: "Університет прикладних наук (FH)", university: "Університет або ETH", higher_vocational: "Вища професійна освіта", language_course: "Мовний курс" }
 };
+const LOADING_TEXT: Record<LanguageCode, string> = {
+  de: "Dein Weg wird zusammengestellt …", en: "Building your path …", fr: "Ton parcours se construit …",
+  it: "Stiamo costruendo il tuo percorso …", uk: "Складаємо ваш шлях …"
+};
 const EXPAND_BUTTON: Record<LanguageCode, string> = { de: "Teilaufgaben mit Terminen ergänzen", en: "Add detailed subtasks with dates", fr: "Ajouter des sous-tâches avec dates", it: "Aggiungi sottocompiti con date", uk: "Додати підзавдання з термінами" };
 const OPEN_TRACKER: Record<LanguageCode, string> = { de: "Im Tracker öffnen", en: "Open in tracker", fr: "Ouvrir dans le suivi", it: "Apri nel tracker", uk: "Відкрити в трекері" };
 
@@ -156,21 +160,10 @@ export default function MyPathLadder({
   onOpenTracker
 }: MyPathLadderProps) {
   const t = TRANSLATIONS[language];
-  const { recommendation, loading } = useEducationEngine(userProfile || null);
+  const { recommendation, loading } = useEducationEngine(userProfile || null, "route");
   const reduceMotion = useReducedMotion();
   const uid = useId().replace(/:/g, "");
   const stageRef = useRef<HTMLDivElement>(null);
-
-  const [learningPaths, setLearningPaths] = useState<LearningPath[]>([]);
-  useEffect(() => {
-    let active = true;
-    DataRepository.getLearningPaths().then(paths => {
-      if (active) setLearningPaths(paths);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   // The user's route answers decide whether the detailed apprenticeship ladder fits.
   const [route, setRoute] = useState<RouteBackground | undefined>();
@@ -210,7 +203,24 @@ export default function MyPathLadder({
   }, [selected]);
 
   // Nothing answered: no path is invented, the empty invitation shows instead.
-  const rankedProfessions = recommendation?.hasAnswers ? recommendation.professions : [];
+  const rankedProfessions = useMemo(() => (recommendation?.hasAnswers ? recommendation.professions : []), [recommendation]);
+
+  // Only the paths this person can see: the templates plus those of the matched and the chosen profession.
+  const pathKey = [...rankedProfessions.map(rp => rp.profession.id), route?.targetProfessionId ?? ""].join(",");
+  const [learningPaths, setLearningPaths] = useState<LearningPath[]>([]);
+  const [pathsReady, setPathsReady] = useState(false);
+  useEffect(() => {
+    if (loading) return;
+    let active = true;
+    DataRepository.getLearningPaths(pathKey.split(",")).then(paths => {
+      if (!active) return;
+      setLearningPaths(paths);
+      setPathsReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [loading, pathKey]);
 
   // Not every profession has a concrete learning_path yet. Rather than only
   // ever looking at the #1 match - which would leave most real profiles with
@@ -271,7 +281,16 @@ export default function MyPathLadder({
     stageRef.current?.style.setProperty("--py", "0");
   };
 
-  if (loading) return null;
+  if (!pathsReady) {
+    return (
+      <div className="card-premium p-6 text-left" role="status">
+        <p className="text-sm font-semibold text-ink">{LOADING_TEXT[language] ?? LOADING_TEXT.en}</p>
+        <div className="mt-4 space-y-3" aria-hidden="true">
+          {[90, 75, 60].map(w => <div key={w} className="h-4 rounded-full bg-mist motion-safe:animate-pulse" style={{ width: `${w}%` }} />)}
+        </div>
+      </div>
+    );
+  }
 
   const headerIcon = <Sparkles className={`h-4.5 w-4.5 text-plum`} />;
 

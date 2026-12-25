@@ -9,6 +9,7 @@ import SectionGlow from "../components/SectionGlow";
 import Reveal from "../components/Reveal";
 import { daysUntilDue } from "../components/TrackerSystem";
 import TrackerNextUp from "../components/TrackerNextUp";
+import RouteFeedback from "../components/RouteFeedback";
 import PathMapLink from "../components/PathMapLink";
 import { DashboardFold, DashboardMapCard } from "../components/DashboardFold";
 import { EducationLevel, LanguageCode, TrackerGoal } from "../types";
@@ -140,6 +141,8 @@ export function DashboardView({
           <PathMapLink language={currentLanguage} isDark={isDark} onOpen={onOpenPathMap} />
         </div>
       </section>
+
+      {userProfile?.onboardingComplete && <RouteFeedback language={currentLanguage} />}
 
       <DashboardFold language={currentLanguage} isDark={isDark}>
       <Reveal as="section">

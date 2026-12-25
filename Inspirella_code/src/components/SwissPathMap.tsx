@@ -684,8 +684,8 @@ export default function SwissPathMap({ currentLanguage, theme, isLoggedIn, onGoa
   // How many professions and schools hang on each stage (for the "explore further" buttons).
   useEffect(() => {
     let active = true;
-    Promise.all([DataRepository.getProfessions(), DataRepository.getInstitutions()])
-      .then(([professions, institutions]) => {
+    Promise.all([DataRepository.getProfessionsLite(), DataRepository.getInstitutionSubgroups()])
+      .then(([professions, subgroups]) => {
         if (!active) return;
         const byProfession: Record<string, number> = {};
         for (const p of professions) {
@@ -693,8 +693,8 @@ export default function SwissPathMap({ currentLanguage, theme, isLoggedIn, onGoa
           if (node) byProfession[node] = (byProfession[node] ?? 0) + 1;
         }
         const bySchool: Record<string, number> = {};
-        for (const i of institutions) {
-          const node = nodeForSubgroup(i.subgroup);
+        for (const subgroup of subgroups) {
+          const node = nodeForSubgroup(subgroup);
           if (node) bySchool[node] = (bySchool[node] ?? 0) + 1;
         }
         setProfessionCounts(byProfession);

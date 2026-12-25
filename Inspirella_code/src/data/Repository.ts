@@ -456,6 +456,39 @@ const PROFESSION_COLUMNS = [
   ...PROFESSION_TEXT.flatMap(base => SUPPORTED_LANGUAGES.map(code => `${base}_${code}`))
 ].join(",");
 
+/**
+ * What the matching engine and the pickers need: titles, level, field, and one German text per quality check
+ * (their presence feeds the completeness score). The full record is ~20 times larger.
+ */
+const PROFESSION_LITE_COLUMNS = [
+  "id", "code", "profession_category_id", "sector", "verification_status", "profession_type",
+  ...SUPPORTED_LANGUAGES.map(code => `title_${code}`), "summary_de", "education_notes_de"
+].join(",");
+
+const inAllLanguages = (...bases: string[]) => bases.flatMap(base => SUPPORTED_LANGUAGES.map(code => `${base}_${code}`));
+
+/** Only the columns parseDbInstitution / parseDbResource / parseDbLearningPath(Step) read, never translation_meta. */
+const INSTITUTION_COLUMNS = [
+  "id", "slug", "name", "institution_group", "institution_subgroup", "longitude", "latitude", "canton", "website_url",
+  "official_homepage_url", "email", "phone", "formatted_address", "street_address", "logo_url", "logo_attribution",
+  "verification_status", "is_public",
+  ...inAllLanguages("title", "summary", "description", "overview", "admissions_summary", "institution_profile",
+    "language_environment", "student_life", "housing_notes", "application_notes")
+].join(",");
+const RESOURCE_COLUMNS = [
+  "id", "slug", "resource_category_id", "resource_type", "official_url", "country_code", "verification_status",
+  "last_verified_at", "price_type",
+  ...inAllLanguages("title", "name", "summary", "description")
+].join(",");
+const PATH_COLUMNS = [
+  "id", "code", "path_type", "goal_type", "target_profession_id", "entry_level_code", "exit_level_code",
+  ...inAllLanguages("outcome_title", "title", "name", "summary", "description", "short_description", "long_description")
+].join(",");
+const STEP_COLUMNS = [
+  "id", "learning_path_id", "step_order", "step_type", "official_url", "is_optional", "parent_step_id", "hook", "hook_topic",
+  ...inAllLanguages("title", "summary", "description", "long_description", "details", "recommended_timeline")
+].join(",");
+
 const PROFESSION_QUALITY_FIELDS =["category", "description", "educationRequired", "salaryCHF"];
 
 export const parseDbProfession = (db: Record<string, any>): Profession | null => {
@@ -622,9 +655,9 @@ const fetchCodeLookup = async (table: string): Promise<Map<string, string>> => {
 // languages (~4 KB each), and several tables load at once. A timed-out page is retried smaller (halved down
 // to 50 rows) with a growing wait before giving up (Dec 2026: visitors hit about one timeout an hour at 400).
 const PAGE_SIZE = 200;
-const fetchAllRows =async (queryFactory: () => PromiseLike<{ data: any[] | null; error: any }>) => {
+const fetchAllRows =async (queryFactory: () => PromiseLike<{ data: any[] | null; error: any }>, pageSize = PAGE_SIZE) => {
   const rows: any[] = [];
-  let size = PAGE_SIZE;
+  let size = pageSize;
   let offset = 0;
   let attempt = 0;
   for (;;) {
@@ -643,6 +676,64 @@ const fetchAllRows =async (queryFactory: () => PromiseLike<{ data: any[] | null;
     offset += size;
   }
   return { data: rows, error: null };
+};
+
+/**
+ * Several parts of one page ask for the same table at the same moment: they share a single download.
+ * An empty answer (failed or switched-off database) is not kept, so the next caller tries again.
+ */
+const SHARED_TTL_MS = 5 * 60_000;
+const shared = new Map<string, { at: number; promise: Promise<any[]> }>();
+const loadShared = <T>(key: string, load: () => Promise<T[]>): Promise<T[]> => {
+  const hit = shared.get(key);
+  if (hit && Date.now() - hit.at < SHARED_TTL_MS) return hit.promise as Promise<T[]>;
+  const promise = load();
+  shared.set(key, { at: Date.now(), promise });
+  const drop = () => { if (shared.get(key)?.promise === promise) shared.delete(key); };
+  promise.then(rows => { if (rows.length === 0) drop(); }, drop);
+  return promise;
+};
+
+/** Paths with their steps, for the given filter. Micro steps hang under their phase instead of being flat steps. */
+const loadPaths = async (filter: (query: any) => any): Promise<LearningPath[]> => {
+  await fetchSupabaseConfig();
+  if (!isSupabaseActive()) return [];
+  try {
+    const supabase = getSupabase();
+    const pathsRes = await fetchAllRows(() => filter(supabase.from("learning_paths").select(PATH_COLUMNS).eq("is_active", true)).order("id", { ascending: true }));
+    if (pathsRes.error || pathsRes.data.length === 0) return [];
+    const ids = pathsRes.data.map(p => p.id);
+    const stepsRes = await fetchAllRows(() =>
+      supabase.from("learning_path_steps").select(STEP_COLUMNS).in("learning_path_id", ids).order("step_order", { ascending: true }).order("id", { ascending: true })
+    );
+    if (stepsRes.error) return [];
+
+    const stepsByPath = new Map<string, LearningPathStep[]>();
+    for (const row of parseRows(stepsRes.data, r => ({ row: r, step: parseDbLearningPathStep(r) }))) {
+      if (!row.step) continue;
+      const pathId = normalizeId(row.row.learning_path_id);
+      if (!pathId) continue;
+      const list = stepsByPath.get(pathId) ?? [];
+      list.push(row.step);
+      stepsByPath.set(pathId, list);
+    }
+    for (const [pathId, list] of stepsByPath) {
+      if (!list.some(s => s.parentStepId)) continue;
+      const phases = list.filter(s => !s.parentStepId);
+      const byId = new Map(phases.map(p => [p.id, p]));
+      for (const s of list) {
+        if (!s.parentStepId) continue;
+        const parent = byId.get(s.parentStepId);
+        if (parent) (parent.substeps ??= []).push(s);
+      }
+      for (const p of phases) p.substeps?.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      stepsByPath.set(pathId, phases);
+    }
+    return parseRows(pathsRes.data, row => parseDbLearningPath(row, stepsByPath));
+  } catch (err) {
+    console.warn("Failed to load learning paths from Supabase", err);
+    return [];
+  }
 };
 
 // ---------------------------------------------------------------------------
@@ -1187,13 +1278,13 @@ export const DataRepository = {
   hasStoredTrackers: () => LocalMockDB.hasTrackers(),
 
   // Resources (cloud-first if active, otherwise curated static set)
-  getResources: async (): Promise<ResourceItem[]> => {
+  getResources: (): Promise<ResourceItem[]> => loadShared("resources", async () => {
     await fetchSupabaseConfig();
     if (isSupabaseActive()) {
       try {
         const supabase = getSupabase();
         const [{ data, error }, categoryCodes] = await Promise.all([
-          fetchAllRows(() => supabase.from("resources").select("*").order("id", { ascending: true })),
+          fetchAllRows(() => supabase.from("resources").select(RESOURCE_COLUMNS).order("id", { ascending: true })),
           fetchCodeLookup("resource_categories")
         ]);
         if (!error && Array.isArray(data) && data.length > 0) {
@@ -1216,7 +1307,7 @@ export const DataRepository = {
       }
     }
     return withOrigin(OFF_RESOURCES, "static");
-  },
+  }),
 
   subscribeToResources: async (callback: () => void) => {
     await fetchSupabaseConfig();
@@ -1224,7 +1315,7 @@ export const DataRepository = {
       try {
         return getSupabase()
           .channel(`realtime-resources-sync-${crypto.randomUUID()}`)
-          .on("postgres_changes", { event: "*", schema: "public", table: "resources" }, callback)
+          .on("postgres_changes", { event: "*", schema: "public", table: "resources" }, () => { shared.delete("resources"); callback(); })
           .subscribe();
       } catch (err) {
         console.warn("Failed to establish Realtime listener for resources:", err);
@@ -1234,12 +1325,12 @@ export const DataRepository = {
   },
 
   // Institutions (canonical table first, legacy `schools` as a labelled import fallback)
-  getInstitutions: async (): Promise<Institution[]> => {
+  getInstitutions: (): Promise<Institution[]> => loadShared("institutions", async () => {
     await fetchSupabaseConfig();
     if (isSupabaseActive()) {
       try {
         const supabase = getSupabase();
-        const canonical = await fetchAllRows(() => supabase.from("institutions").select("*").order("id", { ascending: true }));
+        const canonical = await fetchAllRows(() => supabase.from("institutions").select(INSTITUTION_COLUMNS).order("id", { ascending: true }));
         const fromCanonical = parseRows(canonical.data, parseDbInstitution);
         if (fromCanonical.length > 0) return fromCanonical;
 
@@ -1256,7 +1347,15 @@ export const DataRepository = {
       }
     }
     return withOrigin(SWISS_INSTITUTIONS, "static");
-  },
+  }),
+
+  /** Just the school type of every institution, for counting. */
+  getInstitutionSubgroups: (): Promise<(string | undefined)[]> => loadShared("institution-subgroups", async () => {
+    await fetchSupabaseConfig();
+    if (!isSupabaseActive()) return SWISS_INSTITUTIONS.map(i => i.subgroup);
+    const { data, error } = await fetchAllRows(() => getSupabase().from("institutions").select("id,institution_subgroup").order("id", { ascending: true }), 1000);
+    return error ? [] : data.map(r => normalizeText(r.institution_subgroup));
+  }),
 
   /** Focus-area codes per institution id (e.g. berufsmaturitaet, bm_wd, fachmittelschule) with their source note. */
   getInstitutionFocusAreas: async (): Promise<Map<string, { code: string; note?: string }[]>> => {
@@ -1286,8 +1385,8 @@ export const DataRepository = {
       try {
         const channel = getSupabase().channel(`realtime-institutions-changes-${crypto.randomUUID()}`);
         channel
-          .on("postgres_changes", { event: "*", schema: "public", table: "institutions" }, callback)
-          .on("postgres_changes", { event: "*", schema: "public", table: "schools" }, callback);
+          .on("postgres_changes", { event: "*", schema: "public", table: "institutions" }, () => { shared.delete("institutions"); callback(); })
+          .on("postgres_changes", { event: "*", schema: "public", table: "schools" }, () => { shared.delete("institutions"); callback(); });
         return channel.subscribe();
       } catch (err) {
         console.warn("Failed to establish Realtime listener for institutions/schools:", err);
@@ -1297,7 +1396,7 @@ export const DataRepository = {
   },
 
   // Professions
-  getProfessions: async (): Promise<Profession[]> => {
+  getProfessions: (): Promise<Profession[]> => loadShared("professions", async () => {
     await fetchSupabaseConfig();
     if (isSupabaseActive()) {
       try {
@@ -1315,7 +1414,23 @@ export const DataRepository = {
       }
     }
     return [];
-  },
+  }),
+
+  /** Titles, level and field of every profession: enough to match, search and pick. */
+  getProfessionsLite: (): Promise<Profession[]> => loadShared("professions-lite", async () => {
+    await fetchSupabaseConfig();
+    if (!isSupabaseActive()) return [];
+    try {
+      const [{ data, error }, categoryCodes] = await Promise.all([
+        fetchAllRows(() => getSupabase().from("professions").select(PROFESSION_LITE_COLUMNS).eq("is_active", true).order("id", { ascending: true }), 1000),
+        fetchCodeLookup("profession_categories")
+      ]);
+      return error ? [] : parseRows(withLookupCategory(data, "profession_category_id", categoryCodes), parseDbProfession);
+    } catch (err) {
+      console.warn("Failed to load the short profession list", err);
+      return [];
+    }
+  }),
 
   /** Curated profession -> institution pathways (see `profession_institutions`).
    *  Two queries + a client-side join, same pattern as getLearningPaths -
@@ -1438,49 +1553,23 @@ export const DataRepository = {
   // per 01_Strategy/Features.md - Уровень A). No static fallback: an empty
   // result here honestly means "no path defined yet for this goal", not
   // "the feature is broken".
-  getLearningPaths: async (): Promise<LearningPath[]> => {
-    await fetchSupabaseConfig();
-    if (!isSupabaseActive()) return [];
+  /**
+   * The template paths (school, level and language routes) plus the paths of the given professions.
+   * There is one path per profession (2000+, 12 700 steps): loading them all to show one took half a minute.
+   */
+  getLearningPaths: async (professionIds: (string | undefined)[] = []): Promise<LearningPath[]> => {
+    const ids = [...new Set(professionIds.filter((id): id is string => !!id))].sort();
+    const [templates, own] = await Promise.all([
+      loadShared("path-templates", () => loadPaths(q => q.is("target_profession_id", null))),
+      ids.length > 0 ? loadShared(`paths:${ids.join(",")}`, () => loadPaths(q => q.in("target_profession_id", ids))) : Promise.resolve([])
+    ]);
+    return [...templates, ...own];
+  },
 
-    try {
-      const supabase = getSupabase();
-      const [pathsRes, stepsRes] = await Promise.all([
-        // 1700+ profession paths exist, past PostgREST's 1000-row cap: paginate or newer template paths vanish.
-        fetchAllRows(() => supabase.from("learning_paths").select("*").eq("is_active", true).order("id", { ascending: true })),
-        fetchAllRows(() => supabase.from("learning_path_steps").select("*").order("step_order", { ascending: true }).order("id", { ascending: true }))
-      ]);
-
-      if (pathsRes.error || !Array.isArray(pathsRes.data)) return [];
-
-      const stepsByPath = new Map<string, LearningPathStep[]>();
-      for (const row of parseRows(stepsRes.data, r => ({ row: r, step: parseDbLearningPathStep(r) }))) {
-        if (!row.step) continue;
-        const pathId = normalizeId(row.row.learning_path_id);
-        if (!pathId) continue;
-        const list = stepsByPath.get(pathId) ?? [];
-        list.push(row.step);
-        stepsByPath.set(pathId, list);
-      }
-
-      // Ladder templates: micro steps hang under their phase instead of being flat steps.
-      for (const [pathId, list] of stepsByPath) {
-        if (!list.some(s => s.parentStepId)) continue;
-        const phases = list.filter(s => !s.parentStepId);
-        const byId = new Map(phases.map(p => [p.id, p]));
-        for (const s of list) {
-          if (!s.parentStepId) continue;
-          const parent = byId.get(s.parentStepId);
-          if (parent) (parent.substeps ??= []).push(s);
-        }
-        for (const p of phases) p.substeps?.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-        stepsByPath.set(pathId, phases);
-      }
-
-      return parseRows(pathsRes.data, row => parseDbLearningPath(row, stepsByPath));
-    } catch (err) {
-      console.warn("Failed to load learning paths from Supabase", err);
-      return [];
-    }
+  /** Called while the visitor answers the questions, so the route is ready when they finish. */
+  preloadRouteData: (): void => {
+    DataRepository.getProfessionsLite().catch(() => undefined);
+    DataRepository.getLearningPaths().catch(() => undefined);
   },
 
   /** Pilot directory of firms that train apprentices, with the professions each one names. */
@@ -1606,6 +1695,23 @@ export const DataRepository = {
         }
       }];
     });
+  },
+
+  /** Anonymous answer under the finished route (page_feedback is insert-only for the public). Returns whether it was stored. */
+  sendRouteFeedback: async (f: { lang: LanguageCode; helpful: boolean; missing?: string; source?: string }): Promise<boolean> => {
+    if (!isSupabaseActive()) return false;
+    try {
+      const { error } = await getSupabase().from("page_feedback").insert({
+        page: "app/route",
+        lang: f.lang,
+        helpful: f.helpful,
+        missing: f.missing?.trim().slice(0, 600) || null,
+        context: f.source ? `source:${f.source}` : null
+      });
+      return !error;
+    } catch {
+      return false;
+    }
   },
 
   /** Ways between stages of the system (e.g. EFZ to Fachhochschule via Berufsmatura). */

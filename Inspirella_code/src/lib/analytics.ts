@@ -26,9 +26,10 @@ export function loadAnalytics(): void {
   document.head.appendChild(script);
 }
 
-/** The seven funnel events of the marketing plan. Activation = onboarding_done + route_saved or goal_added. */
+/** The seven funnel events of the marketing plan, plus onboarding_step (which question was reached). Activation = onboarding_done + route_saved or goal_added. */
 export type AnalyticsEvent =
   | "onboarding_start"
+  | "onboarding_step"
   | "onboarding_done"
   | "route_saved"
   | "goal_added"

@@ -74,7 +74,7 @@ export default function GoalPicker({ language, isDark, route, onChange, onClose,
 
   useEffect(() => {
     let active = true;
-    DataRepository.getProfessions().then(p => active && setProfessions(p)).catch(() => undefined);
+    DataRepository.getProfessionsLite().then(p => active && setProfessions(p)).catch(() => undefined);
     DataRepository.getInstitutions().then(i => active && setInstitutions(i)).catch(() => undefined);
     return () => {
       active = false;
