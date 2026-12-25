@@ -3115,13 +3115,16 @@ async function main() {
   const profInfo = new Map<string, { slug: string; title: string }>();
   const profByCode = new Map<string, { slug: string; title: string; type?: string }>();
   const profByCategory = new Map<string, string[]>();
+  // A preferred URL must never claim another record's original URL, even
+  // when the record with the preferred URL is fetched first.
+  const originalSlugs = new Set(professions.map(p => pageSlug(p.slug)));
   const taken = new Set<string>();
   const profSlug = new Map<string, string>();
   const redirects: Record<string, string> = {};
   for (const p of professions) {
     const old = pageSlug(p.slug);
     let slug = pageSlug(p.page_slug || p.slug);
-    if (!SLUG_RE.test(slug) || taken.has(slug)) slug = old; // a clash keeps the old address
+    if (!SLUG_RE.test(slug) || taken.has(slug) || (slug !== old && originalSlugs.has(slug))) slug = old;
     if (!SLUG_RE.test(slug) || taken.has(slug)) continue;
     taken.add(slug);
     profSlug.set(String(p.id), slug);
