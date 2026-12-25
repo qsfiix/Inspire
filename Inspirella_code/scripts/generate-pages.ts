@@ -20,6 +20,7 @@
  * warns, and the app itself keeps working without the pages.
  */
 import "dotenv/config";
+import { occupationalGroup, nextStudy } from "./career-terms";
 import { careers, schools as schoolCopy, careerHubs, cantons, LANGUAGE_LABEL } from "./page-locales";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -868,12 +869,11 @@ function renderProfessionL(lang: PLang, p: Row, slug: string, schools: Link[], c
   const duration = a != null && b != null ? (a === b ? fm(a) : L.range(fm(a), fm(b))) : facts?.duration_years ? L.year(Number(facts.duration_years)) : undefined;
   const wageLines = wages.map(w => `${L.lyear(w.year_no)}: ${w.min_chf === w.max_chf ? chf(w.min_chf) : L.range(chf(w.min_chf), chf(w.max_chf))} ${L.perMonth}`);
   const approx = p.isco_confidence === "medium" ? L.approx : "";
-  // occupational group names exist only in German; they stay in German inside quotes
-  const groupName = bench ? String(bench.group_name_de).replace(/^\d+\s+/, "") : "";
+  const groupName = bench ? occupationalGroup(String(bench.group_name_de), lang) : "";
   const medianText = bench ? L.median(approx + chf(bench.median), chf(bench.p25), chf(bench.p75)) : undefined;
   const bm = txt(facts?.bm_possible);
   const bmText = bm ? (/^(ja|yes|true)/i.test(bm) ? L.yes : /^(nein|no|false)/i.test(bm) ? L.no : undefined) : undefined;
-  const follow = [...(Array.isArray(facts?.fh_followups) ? facts!.fh_followups : []), ...(Array.isArray(facts?.weiterbildung) ? facts!.weiterbildung : [])].map(txt).filter((x): x is string => !!x).slice(0, 8);
+  const follow = [...(Array.isArray(facts?.fh_followups) ? facts!.fh_followups : []), ...(Array.isArray(facts?.weiterbildung) ? facts!.weiterbildung : [])].map(txt).filter((x): x is string => !!x).slice(0, 8).map(label => nextStudy(label, lang));
 
   const glance: [string, string][] = [];
   if (typeLabel) glance.push([L.degree, typeLabel]);
@@ -881,7 +881,7 @@ function renderProfessionL(lang: PLang, p: Row, slug: string, schools: Link[], c
   if (wageLines.length) glance.push([L.appWage, wageLines.join(" · ")]);
   if (medianText) glance.push([L.wage(groupName), medianText]);
   if (bmText) glance.push([L.bm, bmText]);
-  if (follow.length) glance.push([L.next, follow.join(", ")]);
+  if (follow.length) glance.push([L.next, follow.join(" · ")]);
 
   const guidance = safeUrl(details?.source_url) || safeUrl(facts?.source_url) || safeUrl(p.official_guidance_url) || "https://www.berufsberatung.ch/";
   const specific = guidance !== "https://www.berufsberatung.ch/" && guidance !== "https://www.berufsberatung.ch";
