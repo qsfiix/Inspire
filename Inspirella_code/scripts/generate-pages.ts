@@ -3617,7 +3617,7 @@ async function main() {
   await fs.writeFile(path.join(DIST, "sitemap.xml"), sitemap, "utf8");
 
   console.log(
-    `[pages] ${stats.professions} profession pages (${stats.professionsNoindex} noindex, ${stats.translated} uk/en versions), ${stats.institutions} institution pages (${stats.institutionsNoindex} noindex, ${stats.translatedInst} uk/en versions), about page, ${stats.skipped} skipped for bad slug; sitemap has ${urls.length} URLs.`
+    `[pages] ${stats.professions} profession pages (${stats.professionsNoindex} noindex, ${stats.translated} ${PROF_LANGS.join('/')} versions), ${stats.institutions} institution pages (${stats.institutionsNoindex} noindex, ${stats.translatedInst} ${PROF_LANGS.join('/')} versions), about page, ${stats.skipped} skipped for bad slug; sitemap has ${urls.length} URLs.`
   );
 }
 
